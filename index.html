@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outil de calcul financier GIA410</title>
+<meta name="claude:search" content="Outil de calcul financier en ligne pour un cours d'analyse de rentabilité de projet. Il réunit un mini-tableur qui accepte les fonctions financières d'Excel en français (VA, VC, VPM, NPM, TAUX, VAN, TRI, amortissement, loi normale) et une reproduction de calculatrice financière de type SHARP EL-738XT avec valeur temporelle de l'argent, flux monétaires, tableau d'amortissement et conversion de taux. Pensé pour les examens en navigateur sécurisé, sans connexion externe.">
+<style>
+/* VOICE: sobre, exact, outil d'examen — rien ne distrait du calcul
+   IDEA: le poste de travail de l'étudiant : une feuille Excel et une calculatrice posées côte à côte
+   PICTURE: la calculatrice dessinée en relief et la grille du tableur, à l'ouverture, prêtes à l'emploi
+   COLOUR and TYPE: marine ÉTS dominant, rouge ÉTS en accent, blanc ; polices système (aucun chargement externe)
+   LAYOUT: bandeau marine avec onglets ; chaque outil occupe tout l'écran ; empilement sous 760px */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f9,#0f141b);--card:light-dark(#fff,#18202a);--ink:light-dark(#101820,#e8edf3);--mut:light-dark(#5b6675,#9aa7b6);--line:light-dark(#d6dce4,#2c3846);--navy:#0b2545;--red:#d6001c;--sel:light-dark(#e3ecfb,#1d3354);--hd:light-dark(#eef1f5,#1f2833);--err:light-dark(#b00018,#ff6b7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--navy);color:#fff;padding:12px max(3vw,14px) 0;border-bottom:4px solid var(--red)}
+.hrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+header h1{font-size:21px;line-height:1.15;margin:0;font-weight:650;letter-spacing:.2px}
+header .sub{color:#b9c6d8;font-size:13.5px}
+.exam{background:var(--red);color:#fff;font-size:12.5px;padding:2px 8px;border-radius:3px;font-weight:600}
+nav.tabs{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
+nav.tabs button{flex:none;background:transparent;border:0;color:#cfd9e6;padding:10px 16px;border-radius:6px 6px 0 0;font-weight:600;min-height:44px}
+nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{padding:14px max(3vw,14px) 28px}
+</style>
+<header>
+  <div class="hrow"><h1>Outil de calcul financier</h1><span class="sub">GIA410 · Fonctions Excel et calculatrice financière SHARP EL-738XT</span><span id="examTag" class="exam hidden">Mode examen</span></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="t-tableur" aria-selected="true" data-p="tableur">Tableur (fonctions Excel)</button>
+    <button role="tab" id="t-calc" aria-selected="false" data-p="calculatrice">Calculatrice EL-738XT</button>
+    <button role="tab" id="t-aide" aria-selected="false" data-p="aide">Aide-mémoire</button>
+  </nav>
+</header>
+<main>
+
+<style>
+.tb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.tb .grp{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding-right:8px;border-right:1px solid var(--line)}
+.tb .grp:last-child{border-right:0}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:6px 10px;min-height:36px;font-size:14px;white-space:nowrap}
+.btn:hover{border-color:#8aa0bb}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.on{background:var(--sel);border-color:#6d8fc4}
+.fbar{display:grid;grid-template-columns:76px 44px minmax(0,1fr);gap:6px;align-items:stretch}
+.fbar input{border:1px solid var(--line);border-radius:5px;background:var(--card);padding:7px 9px;font-size:16px}
+#nameBox{text-align:center;font-weight:600}
+#fx{font-style:italic;font-weight:700;font-family:Georgia,serif;background:var(--card);border:1px solid var(--line);border-radius:5px}
+#fInput{font-family:Consolas,"Cascadia Mono",Menlo,monospace}
+.tip{min-height:26px;margin:6px 0 8px;font-size:13.5px;color:var(--mut)}
+.tip b{color:var(--ink)}.tip .cur{color:var(--red);font-weight:700;text-decoration:underline}
+.tip .err{color:var(--err);font-weight:600}
+.tip .chip{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:4px;padding:1px 7px;margin:2px 4px 2px 0;cursor:pointer;font-family:Consolas,Menlo,monospace;font-size:12.5px;color:var(--ink)}
+.gridwrap{overflow:auto;max-height:calc(100vh - 290px);min-height:320px;border:1px solid var(--line);background:var(--card);outline:none;border-radius:4px}
+table.sheet{border-collapse:separate;border-spacing:0;table-layout:fixed;font-variant-numeric:tabular-nums;user-select:none}
+.sheet th{position:sticky;top:0;background:var(--hd);font-weight:600;font-size:12.5px;color:var(--mut);border-right:1px solid var(--line);border-bottom:1px solid var(--line);height:24px;z-index:2}
+.sheet th.rh{position:sticky;left:0;z-index:1;width:44px}
+.sheet th.corner{left:0;z-index:3}
+.sheet th.hl{background:light-dark(#d8e3f3,#24354d);color:var(--ink)}
+.sheet td{border-right:1px solid light-dark(#e6e9ee,#26303c);border-bottom:1px solid light-dark(#e6e9ee,#26303c);height:26px;padding:0 6px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;cursor:cell}
+.sheet td.txt{text-align:left}.sheet td.ctr{text-align:center}
+.sheet td.er{color:var(--err);text-align:center;font-weight:600}
+.sheet td.in{background:var(--sel)}
+.sheet td.act{box-shadow:inset 0 0 0 2px #2563eb}
+.sheet td.ed{padding:0;overflow:visible}
+.sheet td.ed input{width:100%;height:100%;border:0;outline:2px solid #2563eb;padding:0 5px;font:14px Consolas,Menlo,monospace;background:var(--card);position:relative;z-index:4;min-width:220px}
+.sheet td.refhl{box-shadow:inset 0 0 0 2px #e08a00}
+.status{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--mut);padding:6px 2px}
+.status b{color:var(--ink);font-weight:600}
+.note{font-size:12.5px;color:var(--mut)}
+@media(max-width:600px){.gridwrap{max-height:60vh}.tb .grp{border-right:0}}
+</style>
+<section id="p-tableur" role="tabpanel">
+  <div class="tb">
+    <div class="grp"><button class="btn" id="bUndo" title="Annuler (Ctrl+Z)">↶ Annuler</button><button class="btn" id="bRedo" title="Rétablir (Ctrl+Y)">↷</button></div>
+    <div class="grp"><button class="btn" id="bCopy" title="Copier (Ctrl+C)">Copier</button><button class="btn" id="bPaste" title="Coller avec ajustement des références (Ctrl+V)">Coller</button><button class="btn" id="bFillD" title="Recopier vers le bas (Ctrl+D)">Recopier ↓</button><button class="btn" id="bFillR" title="Recopier vers la droite (Ctrl+R)">Recopier →</button></div>
+    <div class="grp"><button class="btn" data-f="g" title="Format général">Standard</button><button class="btn" data-f="n" title="Nombre">0,00</button><button class="btn" data-f="cur" title="Monétaire">$</button><button class="btn" data-f="pct" title="Pourcentage">%</button><button class="btn" id="bDecM" title="Réduire les décimales">,0←</button><button class="btn" id="bDecP" title="Ajouter des décimales">,00→</button></div>
+    <div class="grp"><button class="btn pri" id="bGoal">Valeur cible…</button><button class="btn" id="bClear" title="Effacer le contenu de la sélection (Suppr)">Effacer</button><button class="btn" id="bNew">Nouvelle feuille</button></div>
+  </div>
+  <div class="fbar"><input id="nameBox" aria-label="Cellule active" value="A1"><button id="fx" title="Insérer une fonction">fx</button><input id="fInput" aria-label="Barre de formule" autocomplete="off" spellcheck="false" placeholder="Tapez une valeur ou une formule, ex. =VPM(6%/12;48;-28550)"></div>
+  <div class="tip" id="tip" aria-live="polite"></div>
+  <div class="gridwrap" id="gw" tabindex="0"><table class="sheet" id="sheet"></table></div>
+  <div class="status" id="status"></div>
+  <p class="note" id="sampleNote">Exemple chargé à l'ouverture (projet et prêt auto). « Nouvelle feuille » efface tout. Séparateur d'arguments : point-virgule ( ; ). Décimales : virgule.</p>
+</section>
+
+<style>
+.calcwrap{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:28px;align-items:start}
+.dev{background:linear-gradient(170deg,#3a414c,#22272e 60%,#1b1f25);border-radius:22px 22px 30px 30px;padding:16px 14px 20px;box-shadow:0 14px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12);user-select:none;touch-action:manipulation}
+.brand{display:flex;justify-content:space-between;align-items:baseline;color:#dfe5ee;padding:0 6px 8px}
+.brand b{letter-spacing:3px;font-size:15px}.brand span{font-size:11.5px;color:#aab4c2}
+.lcd{background:linear-gradient(#c9d3c0,#b6c2aa);border-radius:6px;padding:6px 10px 8px;color:#1c2418;box-shadow:inset 0 2px 5px rgba(0,0,0,.45);font-family:Consolas,"Cascadia Mono",Menlo,monospace;margin-bottom:14px}
+.ind{display:flex;gap:8px;font-size:11px;height:15px;font-weight:700;letter-spacing:.5px}
+.ind span{opacity:.12}.ind span.on{opacity:1}
+.l1{font-size:13px;height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr}
+.l2{font-size:30px;text-align:right;line-height:1.15;white-space:nowrap;overflow:hidden;font-weight:600}
+.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:15px 7px;margin-bottom:10px}
+.keys.num{grid-template-columns:repeat(4,1fr);gap:15px 9px;margin-top:6px}
+.k{position:relative;border:0;border-radius:7px;min-height:38px;background:linear-gradient(#59616d,#434a55);color:#f4f6f9;font-size:14.5px;font-weight:600;box-shadow:0 2px 0 #15191e,inset 0 1px 0 rgba(255,255,255,.18);padding:4px 2px}
+.k:active,.k.pr{transform:translateY(2px);box-shadow:0 0 0 #15191e}
+.k .s{position:absolute;left:0;right:0;top:-14px;font-size:10px;color:#f5c542;font-weight:700;white-space:nowrap;pointer-events:none}
+.k.f{background:linear-gradient(#2d4d7a,#1f3a60)}
+.k.y{background:linear-gradient(#f2b632,#d9961a);color:#1c1c1c}
+.k.r{background:linear-gradient(#e2374a,#b8102a)}
+.k.d{background:linear-gradient(#eef1f4,#cfd5dc);color:#1b2330;font-size:18px}
+.k.c{background:linear-gradient(#e3e8ee,#b9c2cc);color:#1b2330}
+.dev .model{color:#8e98a6;font-size:11px;text-align:center;margin-top:4px}
+.side h2{font-size:17px;margin:4px 0 8px}
+.regs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:16px}
+.reg{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+.reg small{display:block;color:var(--mut);font-size:12px}
+.reg span{font:600 16px Consolas,Menlo,monospace;overflow-wrap:anywhere}
+.cflist{background:var(--card);border:1px solid var(--line);border-radius:6px;max-height:260px;overflow:auto;margin-bottom:16px}
+.cflist table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.cflist th,.cflist td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:right;font-size:14px}
+.cflist th{font-size:12px;color:var(--mut);text-align:right;background:var(--hd);position:sticky;top:0}
+.cflist td:first-child,.cflist th:first-child{text-align:left}
+.cflist button{background:none;border:0;color:var(--err);font-size:16px;min-width:32px;min-height:28px}
+.seq{font-size:14px}.seq dt{font-weight:650;margin-top:10px}.seq dd{margin:2px 0 0;color:var(--mut)}
+kbd{font:600 12.5px Consolas,Menlo,monospace;background:var(--card);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--ink);white-space:nowrap}
+.fixsel{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:14px;flex-wrap:wrap}
+.fixsel select{padding:6px;border:1px solid var(--line);border-radius:5px;background:var(--card);min-height:36px}
+@media(max-width:760px){.calcwrap{grid-template-columns:minmax(0,1fr)}.dev{max-width:400px;margin:0 auto;width:100%}}
+</style>
+<section id="p-calculatrice" role="tabpanel" class="hidden">
+  <div class="calcwrap">
+    <div class="dev" id="dev">
+      <div class="brand"><b>SHARP</b><span>EL-738XT · financière</span></div>
+      <div class="lcd" aria-live="polite">
+        <div class="ind"><span id="i2nd">2ndF</span><span id="iComp">COMP</span><span id="iBgn">BGN</span><span id="iRcl">RCL</span><span id="iSto">STO</span><span id="iM">M</span><span id="iWs" class="on"></span></div>
+        <div class="l1" id="l1"></div>
+        <div class="l2" id="l2">0.</div>
+      </div>
+      <div class="keys" id="keysTop"></div>
+      <div class="keys num" id="keysNum"></div>
+      <div class="model">Reproduction des fonctions · clavier physique accepté</div>
+    </div>
+    <div class="side">
+      <h2>Mémoires financières</h2>
+      <div class="regs" id="regs"></div>
+      <div class="fixsel"><label for="fixSel">Affichage des décimales</label><select id="fixSel"><option value="-1">Flottant</option><option value="0">0</option><option value="2" selected>2</option><option value="4">4</option><option value="6">6</option></select><button class="btn" id="bCA">Tout effacer (CA)</button></div>
+      <h2>Flux monétaires (CFi)</h2>
+      <div class="cflist" id="cflist"></div>
+      <div id="keyHelp">
+      <h2>Séquences de touches</h2>
+      <dl class="seq">
+        <dt>Annuité, prêt, valeur actuelle ou capitalisée</dt>
+        <dd>Réglez <kbd>2ndF</kbd><kbd>I/Y</kbd> (P/Y, puis <kbd>▼</kbd> C/Y, valider par <kbd>ENT</kbd>), puis saisissez 4 valeurs avec <kbd>N</kbd> <kbd>I/Y</kbd> <kbd>PV</kbd> <kbd>PMT</kbd> <kbd>FV</kbd> et calculez la 5ᵉ avec <kbd>COMP</kbd> + touche. I/Y est un taux annuel en %.</dd>
+        <dt>Paiements en début de période</dt><dd><kbd>2ndF</kbd><kbd>PV</kbd> bascule BGN/END.</dd>
+        <dt>Flux irréguliers : VAN et TRI</dt><dd><kbd>CFi</kbd> ouvre la liste (CF0, CF1, N1…). Saisir la valeur puis <kbd>ENT</kbd>, <kbd>▼</kbd> pour avancer. <kbd>2ndF</kbd><kbd>CFi</kbd> (CASH) : RATE + <kbd>ENT</kbd>, puis <kbd>COMP</kbd> sur NPV, NFV ou IRR.</dd>
+        <dt>Tableau d'amortissement d'un prêt</dt><dd>Après un calcul TVM : <kbd>2ndF</kbd><kbd>PMT</kbd> (AMRT), P1 et P2 + <kbd>ENT</kbd>, <kbd>▼</kbd> pour BAL, ΣPRN, ΣINT.</dd>
+        <dt>Taux nominal ↔ effectif</dt><dd><kbd>2ndF</kbd><kbd>FV</kbd> (ICONV) : x (capitalisations/an), APR ou EFF + <kbd>ENT</kbd>, puis <kbd>COMP</kbd> sur l'autre.</dd>
+        <dt>Amortissement (SL, SYD, DB, DDB)</dt><dd><kbd>2ndF</kbd><kbd>ENT</kbd> (DEPRC). <kbd>ENT</kbd> sur METHOD change la méthode. DB : RATE en % (ex. 30 pour une DPA à 30 %). START = 7 donne une demi-année la première année.</dd>
+        <dt>Mémoires</dt><dd><kbd>2ndF</kbd><kbd>RCL</kbd> (STO) + chiffre 0-9 ; <kbd>RCL</kbd> + chiffre ou touche TVM pour rappeler.</dd>
+      </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.aide{max-width:1100px}
+.aide h2{font-size:20px;margin:18px 0 8px}
+.aide p{max-width:75ch}
+.aide table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);font-size:14px}
+.aide th,.aide td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.aide th{background:var(--hd);font-size:13px}
+.aide code{font:13px Consolas,Menlo,monospace;overflow-wrap:anywhere}
+.aide .scroll{overflow-x:auto}
+.cat{background:var(--navy)!important;color:#fff;font-weight:600}
+</style>
+<section id="p-aide" role="tabpanel" class="hidden aide">
+  <h2>Convention de signes</h2>
+  <p>Excel et la calculatrice suivent la même règle : l'argent qui <b>sort</b> de vos poches est négatif, l'argent qui <b>entre</b> est positif. Un emprunt reçu (VA positive) donne un paiement négatif. Si TAUX, NPM ou TRI renvoient <code>#NOMBRE!</code>, vérifiez d'abord les signes.</p>
+  <h2>Correspondances Excel ↔ EL-738XT</h2>
+  <div class="scroll"><table>
+    <tr><th>Excel</th><th>Calculatrice</th><th>Attention</th></tr>
+    <tr><td><code>NPM</code></td><td><kbd>N</kbd></td><td>Nombre total de périodes de paiement.</td></tr>
+    <tr><td><code>TAUX</code></td><td><kbd>I/Y</kbd></td><td>Excel : taux <b>par période</b> en décimal. Calculatrice : taux <b>annuel nominal en %</b>, converti avec P/Y et C/Y.</td></tr>
+    <tr><td><code>VA</code> / <code>VPM</code> / <code>VC</code></td><td><kbd>PV</kbd> / <kbd>PMT</kbd> / <kbd>FV</kbd></td><td>Mêmes signes.</td></tr>
+    <tr><td><code>type</code> = 1</td><td>BGN</td><td>Paiements en début de période.</td></tr>
+    <tr><td><code>=B1+VAN(taux;B2:Bn)</code></td><td>CASH → NPV</td><td>VAN d'Excel n'inclut pas le flux de l'année 0 ; la calculatrice l'inclut (CF0).</td></tr>
+    <tr><td><code>TRI</code></td><td>CASH → IRR</td><td>La calculatrice affiche le TRI en %.</td></tr>
+    <tr><td><code>TAUX.EFFECTIF</code> / <code>TAUX.NOMINAL</code></td><td>ICONV → EFF / APR</td><td>Excel en décimal, calculatrice en %.</td></tr>
+  </table></div>
+  <h2>Fonctions disponibles dans le tableur</h2>
+  <p class="note">Les noms anglais (PV, PMT, NPV, IRR…) sont aussi acceptés. Arguments entre crochets : facultatifs.</p>
+  <div class="scroll"><table id="fnTable"></table></div>
+  <h2>Raccourcis du tableur</h2>
+  <p><kbd>F2</kbd> ou double-clic : modifier · <kbd>Entrée</kbd> / <kbd>Tab</kbd> : valider · <kbd>Échap</kbd> : annuler la saisie · <kbd>Maj</kbd>+flèches ou glisser : sélectionner une plage · <kbd>F4</kbd> : références absolues ($A$1) · <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd>/<kbd>D</kbd>/<kbd>R</kbd>/<kbd>Z</kbd> · Pendant la saisie d'une formule, cliquez une cellule pour insérer sa référence.</p>
+</section>
+</main>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(5,12,24,.55);display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;z-index:20}
+.dlg>div{background:var(--card);border-radius:10px;box-shadow:0 20px 50px rgba(0,0,0,.4);width:min(620px,100%);max-height:88vh;overflow:auto;padding:18px 20px}
+.dlg h3{margin:0 0 10px;font-size:18px}
+.dlg label{display:block;font-size:13.5px;color:var(--mut);margin-top:10px}
+.dlg input,.dlg select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:5px;background:var(--bg);font-size:16px}
+.dlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.flist{border:1px solid var(--line);border-radius:5px;max-height:190px;overflow:auto;margin-top:8px}
+.flist div{padding:6px 10px;cursor:pointer;font:14px Consolas,Menlo,monospace}
+.flist div.on{background:var(--sel)}
+.fdesc{font-size:14px;margin-top:10px}
+.prev{margin-top:12px;font:600 15px Consolas,Menlo,monospace}
+.msg{margin-top:10px;font-size:14px}
+</style>
+<div class="dlg hidden" id="dlgFx" role="dialog" aria-modal="true" aria-labelledby="fxT"><div>
+  <h3 id="fxT">Insérer une fonction</h3>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:8px">
+    <input id="fxSearch" placeholder="Rechercher (ex. VPM, TRI, normale)" aria-label="Rechercher une fonction">
+    <select id="fxCat" aria-label="Catégorie"><option value="">Toutes</option><option value="fin">Financières</option><option value="amo">Amortissement</option><option value="sta">Statistiques</option><option value="mat">Maths et logique</option></select>
+  </div>
+  <div class="flist" id="fxList"></div>
+  <div class="fdesc" id="fxDesc"></div>
+  <div id="fxArgs"></div>
+  <div class="prev" id="fxPrev"></div>
+  <div class="row"><button class="btn" data-close>Annuler</button><button class="btn pri" id="fxOk">Insérer</button></div>
+</div></div>
+<div class="dlg hidden" id="dlgGoal" role="dialog" aria-modal="true" aria-labelledby="gT"><div>
+  <h3 id="gT">Valeur cible</h3>
+  <p class="note" style="margin:0">Trouve la valeur d'une cellule (constante) pour qu'une formule atteigne un résultat, comme l'outil Valeur cible d'Excel.</p>
+  <label for="gSet">Cellule à définir (contient une formule)</label><input id="gSet" placeholder="ex. B11">
+  <label for="gVal">Valeur à atteindre</label><input id="gVal" placeholder="ex. 0">
+  <label for="gChg">Cellule à modifier (contient un nombre)</label><input id="gChg" placeholder="ex. B4">
+  <div class="msg" id="gMsg"></div>
+  <div class="row"><button class="btn" data-close>Fermer</button><button class="btn pri" id="gOk">Résoudre</button></div>
+</div></div>
+<div class="dlg hidden" id="dlgConf" role="dialog" aria-modal="true"><div>
+  <h3>Nouvelle feuille</h3><p>Effacer toutes les cellules du tableur ? (Ctrl+Z permet d'annuler.)</p>
+  <div class="row"><button class="btn" data-close>Annuler</button><button class="btn pri" id="confOk">Effacer</button></div>
+</div></div>
+
+<script>
+/* ===== Moteur de formules (syntaxe Excel français) ===== */
+const FE = (() => {
+  class FErr { constructor(code, msg) { this.code = code; this.msg = msg || ''; } toString() { return this.code; } }
+  const E = (c, m) => { throw new FErr(c, m); };
+  const isErr = v => v instanceof FErr;
+  const strip = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const colNum = s => { let n = 0; for (const ch of s.toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; };
+  const colName = n => { let s = ''; n++; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+
+  /* ---------- Analyse lexicale ---------- */
+  function tokenize(src, calc, cd) {
+    let s = src.replace(/[×]/g, '*').replace(/[÷]/g, '/').replace(/[−–]/g, '-');
+    const commaDec = calc ? false : cd;
+    const numRe = commaDec ? /^(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?/ : /^(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?/;
+    const refRe = /^(\$?)([A-Za-z]{1,2})(\$?)(\d{1,4})(?![A-Za-z0-9_.(])/;
+    const toks = []; let i = 0;
+    while (i < s.length) {
+      const ch = s[i], rest = s.slice(i);
+      if (/\s/.test(ch)) { i++; continue; }
+      let m;
+      if ((m = rest.match(numRe)) && !(ch === ',' && !commaDec)) {
+        if (/^\d|^[.,]\d/.test(rest)) { toks.push({ k: 'num', v: parseFloat(m[0].replace(',', '.')) }); i += m[0].length; continue; }
+      }
+      if (ch === '"') { const j = s.indexOf('"', i + 1); if (j < 0) E('#NOM?', 'Guillemet non fermé'); toks.push({ k: 'str', v: s.slice(i + 1, j) }); i = j + 1; continue; }
+      if ((m = rest.match(refRe))) {
+        const ref = { k: 'ref', c: colNum(m[2]), r: parseInt(m[4], 10) - 1, ac: !!m[1], ar: !!m[3] };
+        i += m[0].length;
+        if (s[i] === ':') {
+          const m2 = s.slice(i + 1).match(refRe);
+          if (m2) { i += 1 + m2[0].length; toks.push({ k: 'rng', a: ref, b: { k: 'ref', c: colNum(m2[2]), r: parseInt(m2[4], 10) - 1, ac: !!m2[1], ar: !!m2[3] } }); continue; }
+        }
+        toks.push(ref); continue;
+      }
+      if ((m = rest.match(/^[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_.]*/))) { toks.push({ k: 'id', v: strip(m[0]).toUpperCase() }); i += m[0].length; continue; }
+      if ((m = rest.match(/^(<=|>=|<>)/))) { toks.push({ k: 'op', v: m[0] }); i += 2; continue; }
+      if ('+-*/^&()<>=%²'.includes(ch)) { toks.push({ k: 'op', v: ch }); i++; continue; }
+      if (ch === ';' || (ch === ',' && !commaDec)) { toks.push({ k: 'sep' }); i++; continue; }
+      E('#NOM?', 'Caractère inattendu « ' + ch + ' »');
+    }
+    return toks;
+  }
+
+  /* ---------- Analyse syntaxique ---------- */
+  function parse(src, calc) {
+    if (calc || src.includes(';')) return parse1(src, calc, !calc);
+    try { return parse1(src, false, true); } catch (e) { try { return parse1(src, false, false); } catch (e2) { throw e; } }
+  }
+  function parse1(src, calc, cd) {
+    const t = tokenize(src, calc, cd); let p = 0;
+    const peek = () => t[p], isOp = v => t[p] && t[p].k === 'op' && t[p].v === v;
+    const expect = v => { if (!isOp(v)) E('#NOM?', 'Il manque « ' + v + ' »'); p++; };
+    function comparison() { let l = concat(); while (t[p] && t[p].k === 'op' && ['=', '<>', '<', '>', '<=', '>='].includes(t[p].v)) { const op = t[p++].v; l = { t: 'bin', op, l, r: concat() }; } return l; }
+    function concat() { let l = additive(); while (isOp('&')) { p++; l = { t: 'bin', op: '&', l, r: additive() }; } return l; }
+    function additive() { let l = mult(); while (isOp('+') || isOp('-')) { const op = t[p++].v; l = { t: 'bin', op, l, r: mult() }; } return l; }
+    function mult() { let l = power(); while (isOp('*') || isOp('/')) { const op = t[p++].v; l = { t: 'bin', op, l, r: power() }; } return l; }
+    function power() {
+      if (calc) { if (isOp('-')) { p++; return { t: 'neg', e: power() }; } if (isOp('+')) { p++; return power(); } let l = postfix(); if (isOp('^')) { p++; l = { t: 'bin', op: '^', l, r: power() }; } return l; }
+      let l = unary(); while (isOp('^')) { p++; l = { t: 'bin', op: '^', l, r: unary() }; } return l;
+    }
+    function unary() { if (isOp('-')) { p++; return { t: 'neg', e: unary() }; } if (isOp('+')) { p++; return unary(); } return postfix(); }
+    function postfix() { let e = primary(); for (;;) { if (isOp('%')) { p++; e = { t: 'pct', e }; } else if (isOp('²')) { p++; e = { t: 'bin', op: '^', l: e, r: { t: 'num', v: 2 } }; } else break; } return e; }
+    function primary() {
+      const k = peek(); if (!k) E('#NOM?', 'Formule incomplète');
+      if (k.k === 'num') { p++; return { t: 'num', v: k.v }; }
+      if (k.k === 'str') { p++; return { t: 'str', v: k.v }; }
+      if (k.k === 'ref') { p++; return { t: 'ref', ...k }; }
+      if (k.k === 'rng') { p++; return { t: 'rng', a: k.a, b: k.b }; }
+      if (k.k === 'id') {
+        p++;
+        if (isOp('(')) {
+          p++; const args = [];
+          if (isOp(')')) { p++; return { t: 'fn', n: k.v, args }; }
+          for (;;) {
+            if (t[p] && (t[p].k === 'sep' || isOp(')'))) args.push({ t: 'omit' }); else args.push(comparison());
+            if (t[p] && t[p].k === 'sep') { p++; continue; }
+            expect(')'); break;
+          }
+          return { t: 'fn', n: k.v, args };
+        }
+        if (k.v === 'VRAI' || k.v === 'TRUE') return { t: 'bool', v: true };
+        if (k.v === 'FAUX' || k.v === 'FALSE') return { t: 'bool', v: false };
+        if (k.v === 'PI') return { t: 'num', v: Math.PI };
+        if (k.v === 'ANS') return { t: 'ans' };
+        if (/^M[0-9]$/.test(k.v)) return { t: 'mem', n: +k.v[1] };
+        E('#NOM?', 'Nom inconnu « ' + k.v + ' »');
+      }
+      if (isOp('(')) { p++; const e = comparison(); expect(')'); return e; }
+      E('#NOM?', 'Syntaxe invalide');
+    }
+    const ast = comparison();
+    if (p < t.length) E('#NOM?', 'Syntaxe invalide près de la position ' + (p + 1));
+    return ast;
+  }
+
+  /* ---------- Évaluation ---------- */
+  const ARR = a => ({ arr: a });
+  const isArr = v => v && typeof v === 'object' && Array.isArray(v.arr);
+  function toNum(v) {
+    if (isArr(v)) { if (v.arr.length === 1) return toNum(v.arr[0]); E('#VALEUR!', 'Plage utilisée là où un nombre est attendu'); }
+    if (isErr(v)) throw v;
+    if (v === null || v === undefined) return 0;
+    if (typeof v === 'boolean') return v ? 1 : 0;
+    if (typeof v === 'number') { if (!isFinite(v)) E('#NOMBRE!'); return v; }
+    const n = parseNumberFR(v); if (n === null) E('#VALEUR!', 'Texte utilisé dans un calcul : « ' + v + ' »'); return n;
+  }
+  function evaluate(node, ctx) {
+    switch (node.t) {
+      case 'num': return node.v;
+      case 'str': return node.v;
+      case 'bool': return node.v;
+      case 'omit': return undefined;
+      case 'ans': return ctx.ans || 0;
+      case 'mem': return (ctx.mem && ctx.mem[node.n]) || 0;
+      case 'ref': { if (!ctx.cell) E('#REF!'); const v = ctx.cell(node.c, node.r); if (isErr(v)) throw v; return v; }
+      case 'rng': {
+        if (!ctx.cell) E('#REF!');
+        const c1 = Math.min(node.a.c, node.b.c), c2 = Math.max(node.a.c, node.b.c), r1 = Math.min(node.a.r, node.b.r), r2 = Math.max(node.a.r, node.b.r);
+        const out = []; for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) { const v = ctx.cell(c, r); if (isErr(v)) throw v; out.push(v); }
+        return ARR(out);
+      }
+      case 'neg': return -toNum(evaluate(node.e, ctx));
+      case 'pct': return toNum(evaluate(node.e, ctx)) / 100;
+      case 'bin': {
+        const a = evaluate(node.l, ctx), b = evaluate(node.r, ctx);
+        if (node.op === '&') return String(a ?? '') + String(b ?? '');
+        if (['=', '<>', '<', '>', '<=', '>='].includes(node.op)) {
+          const x = typeof a === 'string' ? a : toNum(a), y = typeof b === 'string' ? b : toNum(b);
+          return { '=': x === y, '<>': x !== y, '<': x < y, '>': x > y, '<=': x <= y, '>=': x >= y }[node.op];
+        }
+        const x = toNum(a), y = toNum(b);
+        switch (node.op) {
+          case '+': return x + y; case '-': return x - y; case '*': return x * y;
+          case '/': if (y === 0) E('#DIV/0!', 'Division par zéro'); return x / y;
+          case '^': { const r = Math.pow(x, y); if (!isFinite(r)) E('#NOMBRE!'); return r; }
+        }
+      }
+      case 'fn': {
+        const f = lookup(node.n); if (!f) E('#NOM?', 'Fonction inconnue « ' + node.n + ' »');
+        if (f.lazy) return f.fn(node.args, ctx);
+        const args = node.args.map(a => evaluate(a, ctx));
+        if (args.length < f.min) E('#N/A', 'Arguments manquants pour ' + f.name + ' (minimum ' + f.min + ')');
+        if (f.max >= 0 && args.length > f.max) E('#N/A', 'Trop d\'arguments pour ' + f.name);
+        const r = f.fn(...args);
+        if (typeof r === 'number' && !isFinite(r)) E('#NOMBRE!');
+        return r;
+      }
+    }
+    E('#VALEUR!');
+  }
+
+  function parseNumberFR(s) {
+    if (typeof s !== 'string') return null;
+    let x = s.trim().replace(/[   ]/g, '').replace(/\$$/, '').replace(/^\$/, '');
+    let pct = false; if (x.endsWith('%')) { pct = true; x = x.slice(0, -1); }
+    if (/^\(.*\)$/.test(x)) x = '-' + x.slice(1, -1);
+    if (!/^[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/.test(x)) return null;
+    const n = parseFloat(x.replace(',', '.'));
+    return pct ? n / 100 : n;
+  }
+
+  /* ---------- Outils numériques ---------- */
+  const N = (v, d) => (v === undefined ? d : toNum(v));
+  const flat = args => { const o = []; for (const a of args) { if (a === undefined) continue; if (isArr(a)) { for (const v of a.arr) if (typeof v === 'number') o.push(v); } else o.push(toNum(a)); } return o; };
+  const arrNums = a => isArr(a) ? a.arr.filter(v => typeof v === 'number') : [toNum(a)];
+
+  const tvm = {
+    fv: (r, n, pmt, pv, t) => r === 0 ? -(pv + pmt * n) : -(pv * Math.pow(1 + r, n) + pmt * (1 + r * t) * (Math.pow(1 + r, n) - 1) / r),
+    pv: (r, n, pmt, fv, t) => r === 0 ? -(fv + pmt * n) : -(fv + pmt * (1 + r * t) * (Math.pow(1 + r, n) - 1) / r) / Math.pow(1 + r, n),
+    pmt: (r, n, pv, fv, t) => { if (n === 0) E('#NOMBRE!'); return r === 0 ? -(pv + fv) / n : -(fv + pv * Math.pow(1 + r, n)) * r / ((1 + r * t) * (Math.pow(1 + r, n) - 1)); },
+    nper: (r, pmt, pv, fv, t) => {
+      if (r === 0) { if (pmt === 0) E('#NOMBRE!'); return -(pv + fv) / pmt; }
+      const a = pmt * (1 + r * t) - fv * r, b = pmt * (1 + r * t) + pv * r;
+      if (a / b <= 0) E('#NOMBRE!', 'Aucune solution : vérifiez les signes (convention entrée/sortie)');
+      return Math.log(a / b) / Math.log(1 + r);
+    },
+    rate: (n, pmt, pv, fv, t, guess) => {
+      const f = r => Math.abs(r) < 1e-12 ? pv + pmt * n + fv : pv * Math.pow(1 + r, n) + pmt * (1 + r * t) * (Math.pow(1 + r, n) - 1) / r + fv;
+      return solve(f, guess === undefined ? 0.1 : guess, 'Aucun taux trouvé : vérifiez les signes (au moins une valeur doit être négative)');
+    }
+  };
+  function solve(f, guess, msg) {
+    let r = guess;
+    for (let k = 0; k < 100; k++) {
+      const y = f(r), h = 1e-7 * Math.max(1, Math.abs(r)), d = (f(r + h) - y) / h;
+      if (!isFinite(y) || !isFinite(d) || d === 0) break;
+      const nr = r - y / d;
+      if (Math.abs(nr - r) < 1e-12) { if (Math.abs(f(nr)) < 1e-6 * Math.max(1, Math.abs(y) + 1)) return nr; break; }
+      r = nr; if (r <= -1) r = -0.999;
+    }
+    // balayage + bissection
+    let prev = -0.9999, fp = f(prev), best = null;
+    for (let x = -0.99; x <= 10.0001; x += 0.01) {
+      const fx = f(x);
+      if (isFinite(fp) && isFinite(fx) && fp * fx <= 0) {
+        let a = prev, b = x, fa = fp;
+        for (let k = 0; k < 200; k++) { const m = (a + b) / 2, fm = f(m); if (fa * fm <= 0) b = m; else { a = m; fa = fm; } }
+        const root = (a + b) / 2;
+        if (best === null || Math.abs(root - guess) < Math.abs(best - guess)) best = root;
+      }
+      prev = x; fp = fx;
+    }
+    if (best === null) E('#NOMBRE!', msg);
+    return best;
+  }
+  const ipmt = (r, per, n, pv, fv, t) => {
+    if (per < 1 || per > n) E('#NOMBRE!', 'Période hors limites');
+    if (t === 1 && per === 1) return 0;
+    const pmt = tvm.pmt(r, n, pv, fv, t);
+    let i = tvm.fv(r, per - 1, pmt, pv, t) * r;
+    if (t === 1) i /= (1 + r);
+    return i;
+  };
+  const npv = (r, vals) => vals.reduce((s, v, k) => s + v / Math.pow(1 + r, k + 1), 0);
+  const irr = (vals, guess) => {
+    if (!(vals.some(v => v > 0) && vals.some(v => v < 0))) E('#NOMBRE!', 'Le TRI exige au moins un flux positif et un flux négatif');
+    return solve(r => vals.reduce((s, v, k) => s + v / Math.pow(1 + r, k), 0), guess === undefined ? 0.1 : guess, 'Le TRI n\'a pas convergé');
+  };
+
+  /* --- Loi normale (Hart/West, précision double) --- */
+  function cnd(x) {
+    const XAbs = Math.abs(x); let c;
+    if (XAbs > 37) c = 0;
+    else {
+      const e = Math.exp(-XAbs * XAbs / 2);
+      if (XAbs < 7.07106781186547) {
+        let b = 3.52624965998911e-02 * XAbs + 0.700383064443688; b = b * XAbs + 6.37396220353165; b = b * XAbs + 33.912866078383; b = b * XAbs + 112.079291497871; b = b * XAbs + 221.213596169931; b = b * XAbs + 220.206867912376; c = e * b;
+        b = 8.83883476483184e-02 * XAbs + 1.75566716318264; b = b * XAbs + 16.064177579207; b = b * XAbs + 86.7807322029461; b = b * XAbs + 296.564248779674; b = b * XAbs + 637.333633378831; b = b * XAbs + 793.826512519948; b = b * XAbs + 440.413735824752; c = c / b;
+      } else { let b = XAbs + 0.65; b = XAbs + 4 / b; b = XAbs + 3 / b; b = XAbs + 2 / b; b = XAbs + 1 / b; c = e / b / 2.506628274631; }
+    }
+    return x > 0 ? 1 - c : c;
+  }
+  function invcnd(p) {
+    if (p <= 0 || p >= 1) E('#NOMBRE!', 'La probabilité doit être entre 0 et 1 (exclus)');
+    const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+    const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+    const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+    const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+    const pl = 0.02425; let q, x, r;
+    if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); x = (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+    else if (p <= 1 - pl) { q = p - 0.5; r = q * q; x = (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); }
+    else { q = Math.sqrt(-2 * Math.log(1 - p)); x = -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+    for (let k = 0; k < 2; k++) { const e = cnd(x) - p, u = e * Math.sqrt(2 * Math.PI) * Math.exp(x * x / 2); x = x - u / (1 + x * u / 2); }
+    return x;
+  }
+  const pdf = z => Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI);
+  const mean = a => { if (!a.length) E('#DIV/0!'); return a.reduce((s, v) => s + v, 0) / a.length; };
+  const variance = (a, samp) => { const m = mean(a), n = a.length; if (n - (samp ? 1 : 0) <= 0) E('#DIV/0!'); return a.reduce((s, v) => s + (v - m) ** 2, 0) / (n - (samp ? 1 : 0)); };
+  const pairs = (x, y) => { const a = isArr(x) ? x.arr : [x], b = isArr(y) ? y.arr : [y]; if (a.length !== b.length) E('#N/A', 'Les deux plages doivent avoir la même taille'); const X = [], Y = []; a.forEach((v, i) => { if (typeof v === 'number' && typeof b[i] === 'number') { X.push(v); Y.push(b[i]); } }); return [X, Y]; };
+  const cov = (X, Y, samp) => { const mx = mean(X), my = mean(Y), n = X.length; if (n - (samp ? 1 : 0) <= 0) E('#DIV/0!'); return X.reduce((s, v, i) => s + (v - mx) * (Y[i] - my), 0) / (n - (samp ? 1 : 0)); };
+  const truthy = v => { if (typeof v === 'boolean') return v; return toNum(v) !== 0; };
+  const typ = v => { const t = N(v, 0); return t ? 1 : 0; };
+
+  /* ---------- Catalogue des fonctions ---------- */
+  // cat: fin = financières, amo = amortissement, sta = statistiques, mat = maths
+  const LIST = [
+    { name: 'VA', al: ['PV'], cat: 'fin', min: 2, max: 5, sig: ['taux', 'npm', 'vpm', '[vc]', '[type]'], d: 'Valeur actuelle (P) d\'une série de paiements constants et/ou d\'une valeur future.', ex: '=VA(8%;10;0;-1000)', fn: (r, n, pmt, fv, t) => tvm.pv(N(r), N(n), N(pmt, 0), N(fv, 0), typ(t)) },
+    { name: 'VC', al: ['FV'], cat: 'fin', min: 2, max: 5, sig: ['taux', 'npm', 'vpm', '[va]', '[type]'], d: 'Valeur capitalisée (F) d\'un placement ou d\'une série de paiements.', ex: '=VC(10%;5;0;-100)', fn: (r, n, pmt, pv, t) => tvm.fv(N(r), N(n), N(pmt, 0), N(pv, 0), typ(t)) },
+    { name: 'VPM', al: ['PMT'], cat: 'fin', min: 3, max: 5, sig: ['taux', 'npm', 'va', '[vc]', '[type]'], d: 'Paiement périodique constant (A) d\'un emprunt ou d\'un placement.', ex: '=VPM(1%;24;5000)', fn: (r, n, pv, fv, t) => tvm.pmt(N(r), N(n), N(pv), N(fv, 0), typ(t)) },
+    { name: 'NPM', al: ['NPER'], cat: 'fin', min: 3, max: 5, sig: ['taux', 'vpm', 'va', '[vc]', '[type]'], d: 'Nombre de périodes (N) nécessaires.', ex: '=NPM(1%;-235,37;5000)', fn: (r, pmt, pv, fv, t) => tvm.nper(N(r), N(pmt), N(pv), N(fv, 0), typ(t)) },
+    { name: 'TAUX', al: ['RATE'], cat: 'fin', min: 3, max: 6, sig: ['npm', 'vpm', 'va', '[vc]', '[type]', '[estimation]'], d: 'Taux d\'intérêt par période (i).', ex: '=TAUX(5;0;-20;40)', fn: (n, pmt, pv, fv, t, g) => tvm.rate(N(n), N(pmt), N(pv), N(fv, 0), typ(t), N(g, 0.1)) },
+    { name: 'VAN', al: ['NPV'], cat: 'fin', min: 2, max: -1, sig: ['taux', 'valeur1', '[valeur2]', '…'], d: 'Valeur actualisée nette de flux irréguliers. Le 1er flux est actualisé d\'une période : ajoutez l\'investissement de l\'année 0 à l\'extérieur.', ex: '=-10000+VAN(12%;B2:B9)', fn: (r, ...v) => npv(N(r), flat(v)) },
+    { name: 'TRI', al: ['IRR'], cat: 'fin', min: 1, max: 2, sig: ['valeurs', '[estimation]'], d: 'Taux de rendement interne d\'une série de flux (le flux de l\'année 0 inclus).', ex: '=TRI(B1:B9)', fn: (v, g) => irr(arrNums(v), N(g, 0.1)) },
+    { name: 'TRIM', al: ['MIRR'], cat: 'fin', min: 3, max: 3, sig: ['valeurs', 'taux_emprunt', 'taux_placement'], d: 'TRI modifié : flux négatifs financés au taux d\'emprunt, flux positifs réinvestis au taux de placement.', ex: '=TRIM(B1:B9;10%;12%)', fn: (v, fr, rr) => { const a = arrNums(v), n = a.length - 1, f = N(fr), r = N(rr); let pvn = 0, fvp = 0; a.forEach((x, k) => { if (x < 0) pvn += x / Math.pow(1 + f, k); else fvp += x * Math.pow(1 + r, n - k); }); if (pvn === 0 || fvp === 0) E('#DIV/0!'); return Math.pow(-fvp / pvn, 1 / n) - 1; } },
+    { name: 'PRINCPER', al: ['PPMT'], cat: 'fin', min: 4, max: 6, sig: ['taux', 'pér', 'npm', 'va', '[vc]', '[type]'], d: 'Part du capital remboursée à la période « pér ».', ex: '=PRINCPER(1%;1;24;5000)', fn: (r, per, n, pv, fv, t) => { const R = N(r), P = N(per), NN = N(n), V = N(pv), F = N(fv, 0), T = typ(t); return tvm.pmt(R, NN, V, F, T) - ipmt(R, P, NN, V, F, T); } },
+    { name: 'INTPER', al: ['IPMT'], cat: 'fin', min: 4, max: 6, sig: ['taux', 'pér', 'npm', 'va', '[vc]', '[type]'], d: 'Part des intérêts payée à la période « pér ».', ex: '=INTPER(1%;1;24;5000)', fn: (r, per, n, pv, fv, t) => ipmt(N(r), N(per), N(n), N(pv), N(fv, 0), typ(t)) },
+    { name: 'CUMUL.INTER', al: ['CUMIPMT'], cat: 'fin', min: 6, max: 6, sig: ['taux', 'npm', 'va', 'période_début', 'période_fin', 'type'], d: 'Intérêts cumulés payés entre deux périodes.', ex: '=CUMUL.INTER(1%;24;5000;1;12;0)', fn: (r, n, pv, a, b, t) => { let s = 0; for (let k = N(a); k <= N(b); k++) s += ipmt(N(r), k, N(n), N(pv), 0, typ(t)); return s; } },
+    { name: 'CUMUL.PRINCPER', al: ['CUMPRINC'], cat: 'fin', min: 6, max: 6, sig: ['taux', 'npm', 'va', 'période_début', 'période_fin', 'type'], d: 'Capital cumulé remboursé entre deux périodes.', ex: '=CUMUL.PRINCPER(1%;24;5000;1;12;0)', fn: (r, n, pv, a, b, t) => { const R = N(r), NN = N(n), V = N(pv), T = typ(t), p = tvm.pmt(R, NN, V, 0, T); let s = 0; for (let k = N(a); k <= N(b); k++) s += p - ipmt(R, k, NN, V, 0, T); return s; } },
+    { name: 'TAUX.EFFECTIF', al: ['EFFECT'], cat: 'fin', min: 2, max: 2, sig: ['taux_nominal', 'nb_périodes'], d: 'Taux effectif annuel à partir du taux nominal et du nombre de capitalisations par an.', ex: '=TAUX.EFFECTIF(18%;12)', fn: (r, m) => { const M = Math.trunc(N(m)); if (M < 1 || N(r) <= 0) E('#NOMBRE!'); return Math.pow(1 + N(r) / M, M) - 1; } },
+    { name: 'TAUX.NOMINAL', al: ['NOMINAL'], cat: 'fin', min: 2, max: 2, sig: ['taux_effectif', 'nb_périodes'], d: 'Taux nominal annuel à partir du taux effectif.', ex: '=TAUX.NOMINAL(19,56%;12)', fn: (r, m) => { const M = Math.trunc(N(m)); if (M < 1 || N(r) <= 0) E('#NOMBRE!'); return M * (Math.pow(1 + N(r), 1 / M) - 1); } },
+    { name: 'AMORLIN', al: ['AMORTLIN', 'SLN'], cat: 'amo', min: 3, max: 3, sig: ['coût', 'valeur_rés', 'durée'], d: 'Amortissement linéaire annuel.', ex: '=AMORLIN(10000;2000;5)', fn: (c, s, l) => { if (N(l) === 0) E('#DIV/0!'); return (N(c) - N(s)) / N(l); } },
+    { name: 'DB', al: [], cat: 'amo', min: 4, max: 5, sig: ['coût', 'valeur_rés', 'durée', 'période', '[mois]'], d: 'Amortissement dégressif à taux fixe (taux arrondi à 3 décimales, comme Excel).', ex: '=DB(10000;2000;5;1)', fn: (c, s, l, per, mo) => {
+      const C = N(c), S = N(s), L = N(l), P = Math.trunc(N(per)), M = N(mo, 12);
+      if (C < 0 || S < 0 || L <= 0 || P < 1 || M < 1 || M > 12 || P > L + (M < 12 ? 1 : 0)) E('#NOMBRE!');
+      const rate = C === 0 ? 0 : Math.round((1 - Math.pow(S / C, 1 / L)) * 1000) / 1000;
+      let tot = C * rate * M / 12; if (P === 1) return tot; let dep = 0;
+      for (let k = 2; k <= P; k++) { dep = (C - tot) * rate; if (k === L + 1) dep *= (12 - M) / 12; tot += dep; }
+      return dep; } },
+    { name: 'DDB', al: [], cat: 'amo', min: 4, max: 5, sig: ['coût', 'valeur_rés', 'durée', 'période', '[facteur]'], d: 'Amortissement dégressif à taux double (ou autre facteur).', ex: '=DDB(10000;2000;5;1)', fn: (c, s, l, per, fa) => {
+      const C = N(c), S = N(s), L = N(l), P = N(per), F = N(fa, 2);
+      if (C < 0 || S < 0 || L <= 0 || P < 1 || P > L || F <= 0) E('#NOMBRE!');
+      let tot = 0, dep = 0; for (let k = 1; k <= Math.ceil(P); k++) { dep = Math.min((C - tot) * F / L, Math.max(0, C - S - tot)); tot += dep; } return dep; } },
+    { name: 'SYD', al: [], cat: 'amo', min: 4, max: 4, sig: ['coût', 'valeur_rés', 'durée', 'période'], d: 'Amortissement proportionnel à l\'ordre numérique inversé des années.', ex: '=SYD(10000;2000;5;1)', fn: (c, s, l, per) => { const L = N(l), P = N(per); if (L <= 0 || P < 1 || P > L) E('#NOMBRE!'); return (N(c) - N(s)) * (L - P + 1) * 2 / (L * (L + 1)); } },
+    { name: 'LOI.NORMALE.N', al: ['NORM.DIST', 'LOI.NORMALE'], cat: 'sta', min: 4, max: 4, sig: ['x', 'espérance', 'écart_type', 'cumulative'], d: 'Loi normale. cumulative = VRAI : P(X ≤ x).', ex: '=LOI.NORMALE.N(0;40460;19143;VRAI)', fn: (x, m, s, cu) => { const S = N(s); if (S <= 0) E('#NOMBRE!'); const z = (N(x) - N(m)) / S; return truthy(cu) ? cnd(z) : pdf(z) / S; } },
+    { name: 'LOI.NORMALE.INVERSE.N', al: ['NORM.INV', 'LOI.NORMALE.INVERSE'], cat: 'sta', min: 3, max: 3, sig: ['probabilité', 'espérance', 'écart_type'], d: 'Valeur x telle que P(X ≤ x) = probabilité.', ex: '=LOI.NORMALE.INVERSE.N(0,025;40460;19143)', fn: (p, m, s) => { if (N(s) <= 0) E('#NOMBRE!'); return N(m) + N(s) * invcnd(N(p)); } },
+    { name: 'LOI.NORMALE.STANDARD.N', al: ['NORM.S.DIST'], cat: 'sta', min: 2, max: 2, sig: ['z', 'cumulative'], d: 'Loi normale centrée réduite.', ex: '=LOI.NORMALE.STANDARD.N(1,96;VRAI)', fn: (z, cu) => truthy(cu) ? cnd(N(z)) : pdf(N(z)) },
+    { name: 'LOI.NORMALE.STANDARD.INVERSE.N', al: ['NORM.S.INV'], cat: 'sta', min: 1, max: 1, sig: ['probabilité'], d: 'Valeur z de la loi normale centrée réduite.', ex: '=LOI.NORMALE.STANDARD.INVERSE.N(0,975)', fn: p => invcnd(N(p)) },
+    { name: 'MOYENNE', al: ['AVERAGE'], cat: 'sta', min: 1, max: -1, sig: ['nombre1', '[nombre2]', '…'], d: 'Moyenne arithmétique.', ex: '=MOYENNE(B2:B10)', fn: (...a) => mean(flat(a)) },
+    { name: 'ECARTYPE.STANDARD', al: ['ECARTYPE', 'STDEV.S', 'STDEV'], cat: 'sta', min: 1, max: -1, sig: ['nombre1', '[nombre2]', '…'], d: 'Écart-type d\'un échantillon (n − 1).', ex: '=ECARTYPE.STANDARD(B2:B10)', fn: (...a) => Math.sqrt(variance(flat(a), true)) },
+    { name: 'ECARTYPE.PEARSON', al: ['STDEV.P', 'ECARTYPEP'], cat: 'sta', min: 1, max: -1, sig: ['nombre1', '[nombre2]', '…'], d: 'Écart-type d\'une population (n).', ex: '=ECARTYPE.PEARSON(B2:B10)', fn: (...a) => Math.sqrt(variance(flat(a), false)) },
+    { name: 'VAR.S', al: ['VAR'], cat: 'sta', min: 1, max: -1, sig: ['nombre1', '[nombre2]', '…'], d: 'Variance d\'un échantillon.', ex: '=VAR.S(B2:B10)', fn: (...a) => variance(flat(a), true) },
+    { name: 'VAR.P', al: ['VAR.P.N'], cat: 'sta', min: 1, max: -1, sig: ['nombre1', '[nombre2]', '…'], d: 'Variance d\'une population.', ex: '=VAR.P(B2:B10)', fn: (...a) => variance(flat(a), false) },
+    { name: 'SOMMEPROD', al: ['SUMPRODUCT'], cat: 'sta', min: 1, max: -1, sig: ['matrice1', '[matrice2]', '…'], d: 'Somme des produits terme à terme (ex. espérance = SOMMEPROD(probabilités;valeurs)).', ex: '=SOMMEPROD(A2:A4;B2:B4)', fn: (...a) => { const L = a.map(x => isArr(x) ? x.arr : [x]); const n = L[0].length; if (L.some(x => x.length !== n)) E('#VALEUR!', 'Les matrices doivent avoir la même taille'); let s = 0; for (let i = 0; i < n; i++) { let p = 1; for (const x of L) p *= (typeof x[i] === 'number' ? x[i] : 0); s += p; } return s; } },
+    { name: 'COEFFICIENT.CORRELATION', al: ['CORREL'], cat: 'sta', min: 2, max: 2, sig: ['matrice1', 'matrice2'], d: 'Coefficient de corrélation entre deux séries.', ex: '=COEFFICIENT.CORRELATION(A2:A9;B2:B9)', fn: (x, y) => { const [X, Y] = pairs(x, y); const d = Math.sqrt(variance(X, false) * variance(Y, false)); if (!d) E('#DIV/0!'); return cov(X, Y, false) / d; } },
+    { name: 'COVARIANCE.STANDARD', al: ['COVARIANCE.S'], cat: 'sta', min: 2, max: 2, sig: ['matrice1', 'matrice2'], d: 'Covariance d\'un échantillon.', ex: '=COVARIANCE.STANDARD(A2:A9;B2:B9)', fn: (x, y) => { const [X, Y] = pairs(x, y); return cov(X, Y, true); } },
+    { name: 'COVARIANCE.PEARSON', al: ['COVARIANCE.P', 'COVARIANCE'], cat: 'sta', min: 2, max: 2, sig: ['matrice1', 'matrice2'], d: 'Covariance d\'une population.', ex: '=COVARIANCE.PEARSON(A2:A9;B2:B9)', fn: (x, y) => { const [X, Y] = pairs(x, y); return cov(X, Y, false); } },
+    { name: 'SOMME', al: ['SUM'], cat: 'mat', min: 1, max: -1, sig: ['nombre1', '[nombre2]', '…'], d: 'Somme.', ex: '=SOMME(B2:B9)', fn: (...a) => flat(a).reduce((s, v) => s + v, 0) },
+    { name: 'MIN', al: [], cat: 'mat', min: 1, max: -1, sig: ['nombre1', '…'], d: 'Plus petite valeur.', ex: '=MIN(B2:B9)', fn: (...a) => { const f = flat(a); return f.length ? Math.min(...f) : 0; } },
+    { name: 'MAX', al: [], cat: 'mat', min: 1, max: -1, sig: ['nombre1', '…'], d: 'Plus grande valeur.', ex: '=MAX(B2:B9)', fn: (...a) => { const f = flat(a); return f.length ? Math.max(...f) : 0; } },
+    { name: 'NB', al: ['COUNT'], cat: 'mat', min: 1, max: -1, sig: ['valeur1', '…'], d: 'Nombre de cellules contenant des nombres.', ex: '=NB(B2:B9)', fn: (...a) => flat(a).length },
+    { name: 'ARRONDI', al: ['ROUND'], cat: 'mat', min: 2, max: 2, sig: ['nombre', 'no_chiffres'], d: 'Arrondit à n décimales.', ex: '=ARRONDI(B2;2)', fn: (x, d) => { const f = Math.pow(10, N(d)); return Math.round(N(x) * f + Math.sign(N(x)) * 1e-9) / f; } },
+    { name: 'ABS', al: [], cat: 'mat', min: 1, max: 1, sig: ['nombre'], d: 'Valeur absolue.', ex: '=ABS(B2)', fn: x => Math.abs(N(x)) },
+    { name: 'RACINE', al: ['SQRT'], cat: 'mat', min: 1, max: 1, sig: ['nombre'], d: 'Racine carrée.', ex: '=RACINE(2)', fn: x => { if (N(x) < 0) E('#NOMBRE!'); return Math.sqrt(N(x)); } },
+    { name: 'PUISSANCE', al: ['POWER'], cat: 'mat', min: 2, max: 2, sig: ['nombre', 'puissance'], d: 'Élève un nombre à une puissance.', ex: '=PUISSANCE(1,1;5)', fn: (x, y) => Math.pow(N(x), N(y)) },
+    { name: 'EXP', al: [], cat: 'mat', min: 1, max: 1, sig: ['nombre'], d: 'e à la puissance x (capitalisation continue).', ex: '=EXP(0,12)-1', fn: x => Math.exp(N(x)) },
+    { name: 'LN', al: [], cat: 'mat', min: 1, max: 1, sig: ['nombre'], d: 'Logarithme népérien.', ex: '=LN(2)', fn: x => { if (N(x) <= 0) E('#NOMBRE!'); return Math.log(N(x)); } },
+    { name: 'LOG10', al: ['LOG'], cat: 'mat', min: 1, max: 1, sig: ['nombre'], d: 'Logarithme en base 10.', ex: '=LOG10(100)', fn: x => { if (N(x) <= 0) E('#NOMBRE!'); return Math.log10(N(x)); } },
+    { name: 'SI', al: ['IF'], cat: 'mat', min: 2, max: 3, lazy: true, sig: ['test', 'valeur_si_vrai', '[valeur_si_faux]'], d: 'Renvoie une valeur selon une condition.', ex: '=SI(B10>0;"Accepter";"Rejeter")', fn: (args, ctx) => { if (args.length < 2) E('#N/A'); const c = evaluate(args[0], ctx); if (truthy(c)) return evaluate(args[1], ctx) ?? 0; return args[2] ? (evaluate(args[2], ctx) ?? 0) : false; } },
+    { name: 'ET', al: ['AND'], cat: 'mat', min: 1, max: -1, sig: ['logique1', '…'], d: 'VRAI si toutes les conditions sont vraies.', ex: '=ET(B2>0;B3>0)', fn: (...a) => a.every(truthy) },
+    { name: 'OU', al: ['OR'], cat: 'mat', min: 1, max: -1, sig: ['logique1', '…'], d: 'VRAI si au moins une condition est vraie.', ex: '=OU(B2>0;B3>0)', fn: (...a) => a.some(truthy) },
+  ];
+  const MAP = {};
+  for (const f of LIST) { MAP[f.name] = f; for (const a of f.al) MAP[a] = f; }
+  const lookup = n => MAP[strip(n).toUpperCase()];
+
+  return { parse, evaluate, tokenize, FErr, isErr, isArr, toNum, parseNumberFR, LIST, lookup, colName, colNum, tvm, npv, irr, ipmt, solve, cnd, invcnd };
+})();
+if (typeof module !== 'undefined') module.exports = FE;
+
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const EXAM = /examen/i.test(location.hash + location.search);
+const store = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
+/* ================= Onglets ================= */
+const tabs = [...document.querySelectorAll('nav.tabs button')];
+function showTab(p) {
+  if (EXAM && p === 'aide') p = 'tableur';
+  tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.p === p));
+  ['tableur', 'calculatrice', 'aide'].forEach(x => $('p-' + x).classList.toggle('hidden', x !== p));
+  current = p;
+  if (p === 'tableur') $('gw').focus({ preventScroll: true });
+}
+let current = 'tableur';
+tabs.forEach(b => b.addEventListener('click', () => { showTab(b.dataset.p); try { history.replaceState(null, '', '#' + b.dataset.p + (EXAM ? '-examen' : '')); } catch (e) {} }));
+if (EXAM) { $('t-aide').classList.add('hidden'); $('examTag').classList.remove('hidden'); $('sampleNote').classList.add('hidden'); }
+
+/* ================= TABLEUR ================= */
+const COLS = 14, ROWS = 60;
+let raw = {}, fmt = {}, vals = {}, astCache = {};
+const key = (c, r) => FE.colName(c) + (r + 1);
+const parseKey = k => { const m = /^\$?([A-Za-z]{1,2})\$?(\d+)$/.exec(String(k).trim()); if (!m) return null; const c = FE.colNum(m[1]), r = +m[2] - 1; return c >= 0 && c < COLS && r >= 0 && r < ROWS ? { c, r } : null; };
+let sel = { c: 0, r: 0 }, ext = { c: 0, r: 0 };
+let editing = null; // {c,r,mode,input}
+const undo = [], redo = [];
+
+function snapshot() { undo.push(JSON.stringify({ raw, fmt })); if (undo.length > 60) undo.shift(); redo.length = 0; }
+function restore(s) { const o = JSON.parse(s); raw = o.raw; fmt = o.fmt; recalc(); }
+
+function computeCell(c, r, visiting) {
+  const k = key(c, r);
+  if (k in vals) return vals[k];
+  const s = raw[k];
+  if (s === undefined || s === '') return null;
+  if (visiting.has(k)) return new FE.FErr('#CIRC!', 'Référence circulaire');
+  let v;
+  if (s[0] === '=') {
+    visiting.add(k);
+    try {
+      let ast = astCache[s]; if (!ast) { ast = FE.parse(s.slice(1)); astCache[s] = ast; }
+      v = FE.evaluate(ast, { cell: (cc, rr) => { if (cc >= COLS || rr >= ROWS || cc < 0 || rr < 0) return new FE.FErr('#REF!'); return computeCell(cc, rr, visiting); } });
+      if (FE.isArr(v)) v = v.arr.length === 1 ? v.arr[0] : new FE.FErr('#VALEUR!', 'Une plage ne peut pas être affichée dans une seule cellule');
+      if (v === undefined || v === null) v = 0;
+      if (typeof v === 'number' && !isFinite(v)) v = new FE.FErr('#NOMBRE!');
+    } catch (e) { v = e instanceof FE.FErr ? e : new FE.FErr('#VALEUR!', String(e.message || e)); }
+    visiting.delete(k);
+  } else {
+    const n = FE.parseNumberFR(s); v = n === null ? s : n;
+  }
+  vals[k] = v; return v;
+}
+function recalc() { vals = {}; for (const k in raw) { const p = parseKey(k); if (p) computeCell(p.c, p.r, new Set()); } render(); save(); }
+function save() { store.set('gia410-sheet', { raw, fmt }); }
+
+const nf = (v, d) => v.toLocaleString('fr-CA', { minimumFractionDigits: d, maximumFractionDigits: d });
+function general(v) {
+  if (v === 0) return '0';
+  const a = Math.abs(v);
+  if (a >= 1e11 || a < 1e-9) return v.toExponential(5).replace('.', ',').replace('e', 'E');
+  let s = parseFloat(v.toPrecision(11)).toString();
+  if (s.includes('e')) s = v.toFixed(10).replace(/0+$/, '');
+  return s.replace('.', ',');
+}
+function display(v, f) {
+  if (v === null) return { t: '', cls: '' };
+  if (v instanceof FE.FErr) return { t: v.code, cls: 'er' };
+  if (typeof v === 'boolean') return { t: v ? 'VRAI' : 'FAUX', cls: 'ctr' };
+  if (typeof v === 'string') return { t: v, cls: 'txt' };
+  if (!f || f.t === 'g') return { t: general(v), cls: '' };
+  const d = f.d ?? 2;
+  if (f.t === 'pct') return { t: nf(v * 100, d) + ' %', cls: '' };
+  if (f.t === 'cur') return { t: nf(v, d) + ' $', cls: '' };
+  return { t: nf(v, d), cls: '' };
+}
+const AUTO = { TAUX: 'pct', RATE: 'pct', TRI: 'pct', IRR: 'pct', TRIM: 'pct', MIRR: 'pct', 'TAUX.EFFECTIF': 'pct', EFFECT: 'pct', 'TAUX.NOMINAL': 'pct', NOMINAL: 'pct', VA: 'cur', PV: 'cur', VC: 'cur', FV: 'cur', VPM: 'cur', PMT: 'cur', PRINCPER: 'cur', PPMT: 'cur', INTPER: 'cur', IPMT: 'cur', VAN: 'cur', NPV: 'cur' };
+
+/* --- construction de la grille --- */
+const sheetEl = $('sheet');
+(function build() {
+  let h = '<colgroup><col style="width:44px">' + Array.from({ length: COLS }, (_, c) => `<col style="width:${c === 0 ? 170 : 118}px">`).join('') + '</colgroup>';
+  h += '<thead><tr><th class="rh corner"></th>' + Array.from({ length: COLS }, (_, c) => `<th id="ch${c}">${FE.colName(c)}</th>`).join('') + '</tr></thead><tbody>';
+  for (let r = 0; r < ROWS; r++) { h += `<tr><th class="rh" id="rh${r}">${r + 1}</th>`; for (let c = 0; c < COLS; c++) h += `<td id="c${c}_${r}" data-c="${c}" data-r="${r}"></td>`; h += '</tr>'; }
+  sheetEl.innerHTML = h + '</tbody>';
+})();
+const td = (c, r) => document.getElementById(`c${c}_${r}`);
+const rect = () => ({ c1: Math.min(sel.c, ext.c), c2: Math.max(sel.c, ext.c), r1: Math.min(sel.r, ext.r), r2: Math.max(sel.r, ext.r) });
+
+function render() {
+  const R = rect();
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const el = td(c, r); if (editing && editing.c === c && editing.r === r) continue;
+    const k = key(c, r), v = k in vals ? vals[k] : null, d = display(v, fmt[k]);
+    el.textContent = d.t; el.className = d.cls;
+    if (c >= R.c1 && c <= R.c2 && r >= R.r1 && r <= R.r2 && (R.c1 !== R.c2 || R.r1 !== R.r2)) el.classList.add('in');
+    if (c === sel.c && r === sel.r) el.classList.add('act');
+    el.title = v instanceof FE.FErr && v.msg ? v.code + ' — ' + v.msg : '';
+  }
+  for (let c = 0; c < COLS; c++) $('ch' + c).classList.toggle('hl', c >= R.c1 && c <= R.c2);
+  for (let r = 0; r < ROWS; r++) $('rh' + r).classList.toggle('hl', r >= R.r1 && r <= R.r2);
+  $('nameBox').value = R.c1 === R.c2 && R.r1 === R.r2 ? key(sel.c, sel.r) : key(R.c1, R.r1) + ':' + key(R.c2, R.r2);
+  if (!editing) { $('fInput').value = raw[key(sel.c, sel.r)] || ''; showTipFor(); }
+  statusBar();
+}
+function statusBar() {
+  const R = rect(), nums = [];
+  for (let r = R.r1; r <= R.r2; r++) for (let c = R.c1; c <= R.c2; c++) { const v = vals[key(c, r)]; if (typeof v === 'number') nums.push(v); }
+  if (nums.length > 1) { const s = nums.reduce((a, b) => a + b, 0); $('status').innerHTML = `<span>Somme : <b>${esc(general(s))}</b></span><span>Moyenne : <b>${esc(general(s / nums.length))}</b></span><span>Nb : <b>${nums.length}</b></span>`; }
+  else $('status').innerHTML = '';
+}
+function showTipFor() {
+  const v = vals[key(sel.c, sel.r)];
+  if (v instanceof FE.FErr) $('tip').innerHTML = `<span class="err">${esc(v.code)}</span> ${esc(v.msg || errHelp[v.code] || '')}`;
+  else $('tip').innerHTML = '';
+}
+const errHelp = { '#NOM?': 'Nom de fonction ou syntaxe non reconnu.', '#VALEUR!': 'Type de valeur incorrect dans un calcul.', '#NOMBRE!': 'Calcul impossible : vérifiez les arguments et les signes.', '#DIV/0!': 'Division par zéro.', '#REF!': 'Référence hors de la feuille.', '#N/A': 'Nombre d\'arguments incorrect.', '#CIRC!': 'La formule fait référence à sa propre cellule.' };
+
+/* --- sélection --- */
+function select(c, r, extend) {
+  c = Math.max(0, Math.min(COLS - 1, c)); r = Math.max(0, Math.min(ROWS - 1, r));
+  if (extend) ext = { c, r }; else { sel = { c, r }; ext = { c, r }; }
+  render();
+  const el = td(extend ? c : sel.c, extend ? r : sel.r); if (el) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+/* --- saisie --- */
+function setRaw(c, r, s) {
+  const k = key(c, r); s = String(s);
+  if (s.trim() === '') { delete raw[k]; return; }
+  raw[k] = s;
+  if (!fmt[k]) {
+    if (s[0] === '=') { const m = /^=\s*([A-Za-z.]+)\s*\(/.exec(s); const t = m && AUTO[m[1].toUpperCase()]; if (t) fmt[k] = { t, d: 2 }; }
+    else if (/%\s*$/.test(s) && FE.parseNumberFR(s) !== null) fmt[k] = { t: 'pct', d: (s.split(/[.,]/)[1] || '').replace(/\D/g, '').length };
+    else if (/\$\s*$/.test(s) && FE.parseNumberFR(s) !== null) fmt[k] = { t: 'cur', d: 2 };
+  }
+}
+function startEdit(mode, initial) {
+  if (editing) return;
+  const { c, r } = sel, el = td(c, r);
+  editing = { c, r, mode };
+  el.className = 'ed act'; el.textContent = '';
+  const inp = document.createElement('input'); inp.spellcheck = false; inp.autocomplete = 'off';
+  inp.value = initial !== undefined ? initial : (raw[key(c, r)] || '');
+  el.appendChild(inp); editing.input = inp;
+  inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);
+  inp.addEventListener('input', () => { $('fInput').value = inp.value; formulaTip(inp); highlightRefs(inp.value); });
+  inp.addEventListener('keydown', editKey);
+  inp.addEventListener('keyup', () => formulaTip(inp)); inp.addEventListener('click', () => formulaTip(inp));
+  $('fInput').value = inp.value; formulaTip(inp); highlightRefs(inp.value);
+}
+function commitEdit(dc, dr) {
+  if (!editing) return;
+  const { c, r, input } = editing, v = input.value;
+  editing = null; clearRefHl();
+  if (v !== (raw[key(c, r)] || '')) { snapshot(); setRaw(c, r, v); }
+  recalc(); if (dc || dr) select(c + dc, r + dr); $('gw').focus({ preventScroll: true });
+}
+function cancelEdit() { if (!editing) return; editing = null; clearRefHl(); render(); $('gw').focus({ preventScroll: true }); }
+function editKey(e) {
+  const inp = e.target;
+  if (sugg.length && e.key === 'Tab') { e.preventDefault(); applySugg(inp, sugg[0]); return; }
+  if (e.key === 'Enter') { e.preventDefault(); commitEdit(0, e.shiftKey ? -1 : 1); }
+  else if (e.key === 'Tab') { e.preventDefault(); commitEdit(e.shiftKey ? -1 : 1, 0); }
+  else if (e.key === 'Escape') { e.preventDefault(); cancelEdit(); }
+  else if (e.key === 'F4') { e.preventDefault(); toggleAbs(inp); }
+  else if (editing && editing.mode === 'enter' && /^Arrow/.test(e.key) && !pointable(inp.value)) {
+    e.preventDefault(); const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; commitEdit(d[0], d[1]);
+  }
+}
+const pointable = v => v[0] === '=' && /[=(;:+\-*/^<>&,]\s*$/.test(v);
+function toggleAbs(inp) {
+  const pos = inp.selectionStart, s = inp.value;
+  const re = /\$?[A-Za-z]{1,2}\$?\d+/g; let m;
+  while ((m = re.exec(s))) {
+    if (pos >= m.index && pos <= m.index + m[0].length) {
+      const p = /^(\$?)([A-Za-z]{1,2})(\$?)(\d+)$/.exec(m[0]); const st = (p[1] ? 2 : 0) + (p[3] ? 1 : 0);
+      const ns = [3, 0, 1, 2][st]; // A1→$A$1→A$1→$A1→A1
+      const rep = (ns & 2 ? '$' : '') + p[2] + (ns & 1 ? '$' : '') + p[4];
+      inp.value = s.slice(0, m.index) + rep + s.slice(m.index + m[0].length);
+      inp.setSelectionRange(m.index + rep.length, m.index + rep.length); inp.dispatchEvent(new Event('input')); return;
+    }
+  }
+}
+
+/* --- infobulle de syntaxe et suggestions --- */
+let sugg = [];
+function fnContext(text) {
+  const stack = []; let inStr = false;
+  const semi = text.includes(';');
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') { inStr = !inStr; continue; } if (inStr) continue;
+    if (ch === '(') { const m = /([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_.]*)\s*$/.exec(text.slice(0, i)); stack.push({ n: m ? m[1] : null, a: 0 }); }
+    else if (ch === ')') stack.pop();
+    else if ((ch === ';' || (ch === ',' && !semi && !/\d/.test(text[i + 1] || ''))) && stack.length) stack[stack.length - 1].a++;
+  }
+  for (let j = stack.length - 1; j >= 0; j--) if (stack[j].n) return stack[j];
+  return null;
+}
+function formulaTip(inp) {
+  const text = inp.value.slice(0, inp.selectionStart ?? inp.value.length);
+  sugg = [];
+  if (text[0] !== '=') { $('tip').innerHTML = ''; return; }
+  const pm = /(?:^=|[=(;:+\-*/^<>&,\s])([A-Za-z][A-Za-z.]*)$/.exec(text);
+  if (pm && pm[1].length >= 1) {
+    const pre = pm[1].toUpperCase();
+    sugg = FE.LIST.filter(f => f.name.startsWith(pre) || f.al.some(a => a.startsWith(pre))).slice(0, 8).map(f => f.name);
+    if (sugg.length === 1 && sugg[0] === pre) sugg = [];
+  }
+  const ctx = fnContext(text), f = ctx && FE.lookup(ctx.n);
+  let h = '';
+  if (f) {
+    const n = f.sig.length, idx = f.max === -1 ? Math.min(ctx.a, n - 1) : ctx.a;
+    h += `<b>${f.name}</b>(` + f.sig.map((s, i) => i === idx ? `<span class="cur">${esc(s)}</span>` : esc(s)).join('; ') + `) — ${esc(f.d)}`;
+  }
+  if (sugg.length) h += (h ? '<br>' : '') + 'Fonctions : ' + sugg.map(s => `<span class="chip" data-s="${s}">${s}</span>`).join('') + ' <span class="note">(Tab pour compléter)</span>';
+  $('tip').innerHTML = h;
+  $('tip').querySelectorAll('.chip').forEach(ch => ch.addEventListener('mousedown', e => { e.preventDefault(); applySugg(inp, ch.dataset.s); }));
+}
+function applySugg(inp, name) {
+  const pos = inp.selectionStart, t = inp.value.slice(0, pos), m = /([A-Za-z][A-Za-z.]*)$/.exec(t);
+  const start = m ? pos - m[1].length : pos;
+  inp.value = inp.value.slice(0, start) + name + '(' + inp.value.slice(pos);
+  const np = start + name.length + 1; inp.setSelectionRange(np, np); inp.dispatchEvent(new Event('input'));
+}
+let hlCells = [];
+function clearRefHl() { hlCells.forEach(el => el.classList.remove('refhl')); hlCells = []; }
+function highlightRefs(s) {
+  clearRefHl(); if (s[0] !== '=') return;
+  const re = /\$?([A-Za-z]{1,2})\$?(\d+)(?::\$?([A-Za-z]{1,2})\$?(\d+))?/g; let m;
+  while ((m = re.exec(s))) {
+    const before = s[m.index - 1] || '', after = s[m.index + m[0].length] || '';
+    if (/[A-Za-z0-9_.]/.test(before) || /[A-Za-z0-9_.(]/.test(after)) continue;
+    const a = parseKey(m[1] + m[2]), b = m[3] ? parseKey(m[3] + m[4]) : a; if (!a || !b) continue;
+    for (let r = Math.min(a.r, b.r); r <= Math.max(a.r, b.r); r++) for (let c = Math.min(a.c, b.c); c <= Math.max(a.c, b.c); c++) { const el = td(c, r); if (el) { el.classList.add('refhl'); hlCells.push(el); } }
+  }
+}
+
+/* --- barre de formule --- */
+const fIn = $('fInput');
+fIn.addEventListener('focus', () => { if (!editing) { startEdit('edit'); fIn.focus(); } });
+fIn.addEventListener('input', () => { if (editing) { editing.input.value = fIn.value; highlightRefs(fIn.value); } formulaTip(fIn); });
+fIn.addEventListener('keyup', () => formulaTip(fIn)); fIn.addEventListener('click', () => formulaTip(fIn));
+fIn.addEventListener('keydown', e => {
+  if (sugg.length && e.key === 'Tab') { e.preventDefault(); applySugg(fIn, sugg[0]); return; }
+  if (e.key === 'Enter') { e.preventDefault(); commitEdit(0, 1); }
+  else if (e.key === 'Escape') { e.preventDefault(); cancelEdit(); }
+  else if (e.key === 'F4') { e.preventDefault(); toggleAbs(fIn); }
+});
+$('nameBox').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const p = e.target.value.toUpperCase().split(':'); const a = parseKey(p[0]); if (a) { select(a.c, a.r); const b = p[1] && parseKey(p[1]); if (b) select(b.c, b.r, true); } $('gw').focus(); } });
+
+/* --- souris --- */
+let dragging = false;
+sheetEl.addEventListener('mousedown', e => {
+  const cell = e.target.closest('td'); if (!cell || cell.classList.contains('ed')) return;
+  const c = +cell.dataset.c, r = +cell.dataset.r;
+  const act = editing ? editing.input : (document.activeElement === fIn ? fIn : null);
+  if (editing && pointable((act || editing.input).value)) {
+    e.preventDefault(); const inp = act || editing.input; const ref = key(c, r);
+    inp.value += ref; if (inp !== editing.input) editing.input.value = inp.value; else fIn.value = inp.value;
+    inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); highlightRefs(inp.value); formulaTip(inp);
+    pointAnchor = { c, r, base: inp.value.length - ref.length, inp }; return;
+  }
+  if (editing) commitEdit(0, 0);
+  e.preventDefault(); $('gw').focus({ preventScroll: true });
+  select(c, r, e.shiftKey); dragging = true;
+});
+let pointAnchor = null;
+sheetEl.addEventListener('mouseover', e => {
+  const cell = e.target.closest('td'); if (!cell) return;
+  if (pointAnchor && e.buttons === 1) { const p = pointAnchor, c = +cell.dataset.c, r = +cell.dataset.r; const ref = (c === p.c && r === p.r) ? key(c, r) : key(Math.min(c, p.c), Math.min(r, p.r)) + ':' + key(Math.max(c, p.c), Math.max(r, p.r)); p.inp.value = p.inp.value.slice(0, p.base) + ref; if (editing) { editing.input.value = p.inp.value; fIn.value = p.inp.value; } highlightRefs(p.inp.value); return; }
+  if (dragging && e.buttons === 1) select(+cell.dataset.c, +cell.dataset.r, true);
+});
+document.addEventListener('mouseup', () => { dragging = false; if (pointAnchor) { const i = pointAnchor.inp; pointAnchor = null; i.focus(); i.setSelectionRange(i.value.length, i.value.length); formulaTip(i); } });
+sheetEl.addEventListener('dblclick', e => { const cell = e.target.closest('td'); if (cell && !editing) { select(+cell.dataset.c, +cell.dataset.r); startEdit('edit'); } });
+
+/* --- clavier sur la grille --- */
+$('gw').addEventListener('keydown', e => {
+  if (editing || e.target !== $('gw')) return;
+  const ctrl = e.ctrlKey || e.metaKey, k = e.key;
+  const mv = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[k];
+  if (mv) { e.preventDefault(); const base = e.shiftKey ? ext : sel; select(base.c + mv[0], base.r + mv[1], e.shiftKey); return; }
+  if (k === 'Enter') { e.preventDefault(); select(sel.c, sel.r + (e.shiftKey ? -1 : 1)); return; }
+  if (k === 'Tab') { e.preventDefault(); select(sel.c + (e.shiftKey ? -1 : 1), sel.r); return; }
+  if (k === 'F2') { e.preventDefault(); startEdit('edit'); return; }
+  if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); clearSel(); return; }
+  if (ctrl) {
+    const l = k.toLowerCase();
+    if (l === 'z') { e.preventDefault(); doUndo(); } else if (l === 'y') { e.preventDefault(); doRedo(); }
+    else if (l === 'c') { e.preventDefault(); copySel(); } else if (l === 'v') { e.preventDefault(); pasteSel(); }
+    else if (l === 'd') { e.preventDefault(); fill('d'); } else if (l === 'r') { e.preventDefault(); fill('r'); }
+    return;
+  }
+  if (k.length === 1 && !e.altKey) { e.preventDefault(); startEdit('enter', k); }
+});
+
+/* --- copie, recopie, références relatives --- */
+function shiftFormula(s, dc, dr) {
+  if (s[0] !== '=') return s;
+  let out = '', i = 0; const parts = s.split('"');
+  return parts.map((p, idx) => idx % 2 ? p : p.replace(/(\$?)([A-Za-z]{1,2})(\$?)(\d+)/g, (m, a, col, b, row, off, str) => {
+    const before = str[off - 1] || '', after = str[off + m.length] || '';
+    if (/[A-Za-z0-9_.]/.test(before) || /[A-Za-z0-9_.(]/.test(after)) return m;
+    let c = FE.colNum(col), r = +row - 1; if (!a) c += dc; if (!b) r += dr;
+    if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return '#REF!';
+    return a + FE.colName(c) + b + (r + 1);
+  })).join('"');
+}
+let clip = null;
+function copySel() { const R = rect(); clip = { R, cells: [] }; for (let r = R.r1; r <= R.r2; r++) for (let c = R.c1; c <= R.c2; c++) clip.cells.push({ dc: c - R.c1, dr: r - R.r1, s: raw[key(c, r)], f: fmt[key(c, r)] }); flash('Copié : ' + $('nameBox').value); }
+function pasteSel() {
+  if (!clip) { flash('Rien à coller : utilisez d\'abord Copier.'); return; }
+  snapshot(); const R = rect(), h = clip.R.r2 - clip.R.r1 + 1, w = clip.R.c2 - clip.R.c1 + 1;
+  const reps = (R.r2 - R.r1 + 1) % h === 0 && (R.c2 - R.c1 + 1) % w === 0 ? [(R.r2 - R.r1 + 1) / h, (R.c2 - R.c1 + 1) / w] : [1, 1];
+  for (let i = 0; i < reps[0]; i++) for (let j = 0; j < reps[1]; j++) for (const x of clip.cells) {
+    const c = R.c1 + j * w + x.dc, r = R.r1 + i * h + x.dr; if (c >= COLS || r >= ROWS) continue;
+    const k = key(c, r);
+    if (x.s === undefined) delete raw[k]; else raw[k] = shiftFormula(x.s, c - (clip.R.c1 + x.dc), r - (clip.R.r1 + x.dr));
+    if (x.f) fmt[k] = { ...x.f }; else delete fmt[k];
+  }
+  recalc();
+}
+function fill(dir) {
+  const R = rect(); if (dir === 'd' && R.r1 === R.r2 || dir === 'r' && R.c1 === R.c2) { flash('Sélectionnez d\'abord une plage (Maj+flèches ou glisser) à partir de la cellule à recopier.'); return; }
+  snapshot();
+  for (let r = R.r1; r <= R.r2; r++) for (let c = R.c1; c <= R.c2; c++) {
+    const sc = dir === 'r' ? R.c1 : c, sr = dir === 'd' ? R.r1 : r; if (sc === c && sr === r) continue;
+    const s = raw[key(sc, sr)], k = key(c, r);
+    if (s === undefined) delete raw[k]; else raw[k] = shiftFormula(s, c - sc, r - sr);
+    if (fmt[key(sc, sr)]) fmt[k] = { ...fmt[key(sc, sr)] }; else delete fmt[k];
+  }
+  recalc();
+}
+function clearSel() { const R = rect(); snapshot(); for (let r = R.r1; r <= R.r2; r++) for (let c = R.c1; c <= R.c2; c++) { delete raw[key(c, r)]; delete fmt[key(c, r)]; } recalc(); }
+function doUndo() { if (!undo.length) return; redo.push(JSON.stringify({ raw, fmt })); restore(undo.pop()); }
+function doRedo() { if (!redo.length) return; undo.push(JSON.stringify({ raw, fmt })); restore(redo.pop()); }
+let flashT;
+function flash(m) { $('tip').innerHTML = esc(m); clearTimeout(flashT); flashT = setTimeout(() => { if (!editing) showTipFor(); }, 2500); }
+
+$('bUndo').onclick = doUndo; $('bRedo').onclick = doRedo; $('bCopy').onclick = copySel; $('bPaste').onclick = pasteSel;
+$('bFillD').onclick = () => fill('d'); $('bFillR').onclick = () => fill('r'); $('bClear').onclick = clearSel;
+document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const R = rect(); snapshot(); for (let r = R.r1; r <= R.r2; r++) for (let c = R.c1; c <= R.c2; c++) { const k = key(c, r); if (b.dataset.f === 'g') delete fmt[k]; else fmt[k] = { t: b.dataset.f, d: fmt[k]?.d ?? 2 }; } recalc(); $('gw').focus(); });
+function decimals(delta) { const R = rect(); snapshot(); for (let r = R.r1; r <= R.r2; r++) for (let c = R.c1; c <= R.c2; c++) { const k = key(c, r); const f = fmt[k] || { t: 'n', d: 2 }; fmt[k] = { t: f.t === 'g' ? 'n' : f.t, d: Math.max(0, Math.min(10, (f.d ?? 2) + delta)) }; } recalc(); $('gw').focus(); }
+$('bDecM').onclick = () => decimals(-1); $('bDecP').onclick = () => decimals(1);
+$('bNew').onclick = () => openDlg('dlgConf');
+$('confOk').onclick = () => { snapshot(); raw = {}; fmt = {}; closeDlg(); select(0, 0); recalc(); $('sampleNote').classList.add('hidden'); };
+
+/* --- boîtes de dialogue --- */
+function openDlg(id) { $(id).classList.remove('hidden'); const f = $(id).querySelector('input,select,button.pri'); if (f) setTimeout(() => f.focus(), 0); }
+function closeDlg() { document.querySelectorAll('.dlg').forEach(d => d.classList.add('hidden')); if (current === 'tableur') $('gw').focus({ preventScroll: true }); }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeDlg);
+document.querySelectorAll('.dlg').forEach(d => d.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeDlg(); } }));
+document.querySelectorAll('.dlg').forEach(d => d.addEventListener('mousedown', e => { if (e.target === d) closeDlg(); }));
+
+/* --- assistant fx --- */
+let fxSel = null, fxTarget = null;
+$('fx').onclick = () => { fxTarget = editing ? { ...editing, pos: editing.input.selectionStart } : null; if (editing) { fxTarget.val = editing.input.value; } openDlg('dlgFx'); fxRender(); };
+function fxRender() {
+  const q = $('fxSearch').value.trim().toUpperCase(), cat = $('fxCat').value;
+  const L = FE.LIST.filter(f => (!cat || f.cat === cat) && (!q || f.name.includes(q) || f.al.some(a => a.includes(q)) || f.d.toUpperCase().includes(q)));
+  if (!fxSel || !L.includes(fxSel)) fxSel = L[0] || null;
+  $('fxList').innerHTML = L.map(f => `<div data-n="${f.name}" class="${f === fxSel ? 'on' : ''}">${f.name}</div>`).join('') || '<div>Aucune fonction</div>';
+  $('fxList').querySelectorAll('[data-n]').forEach(d => d.onclick = () => { fxSel = FE.lookup(d.dataset.n); fxRender(); });
+  if (!fxSel) { $('fxDesc').innerHTML = ''; $('fxArgs').innerHTML = ''; return; }
+  $('fxDesc').innerHTML = `<b>${fxSel.name}</b>(${esc(fxSel.sig.join('; '))})<br>${esc(fxSel.d)}<br><span class="note">Exemple : <code>${esc(fxSel.ex)}</code> · anglais : ${esc(fxSel.al.join(', ') || '—')}</span>`;
+  const args = fxSel.sig.filter(s => s !== '…');
+  $('fxArgs').innerHTML = args.map((s, i) => `<label for="fa${i}">${esc(s)}</label><input id="fa${i}" data-i="${i}" placeholder="valeur ou référence, ex. B2">`).join('');
+  $('fxArgs').querySelectorAll('input').forEach(i => i.addEventListener('input', fxPreview));
+  fxPreview();
+}
+function fxFormula() {
+  const vals2 = [...$('fxArgs').querySelectorAll('input')].map(i => i.value.trim());
+  while (vals2.length && vals2[vals2.length - 1] === '') vals2.pop();
+  return fxSel.name + '(' + vals2.join(';') + ')';
+}
+function fxPreview() {
+  if (!fxSel) return; const f = fxFormula(); let out;
+  try { const v = FE.evaluate(FE.parse(f), { cell: (c, r) => computeCell(c, r, new Set()) }); out = FE.isArr(v) ? '—' : (typeof v === 'number' ? general(v) : String(v)); } catch (e) { out = e.code ? e.code + ' ' + (e.msg || '') : '—'; }
+  $('fxPrev').textContent = '=' + f + '  →  ' + out;
+}
+$('fxSearch').addEventListener('input', fxRender); $('fxCat').addEventListener('change', fxRender);
+$('fxOk').onclick = () => {
+  if (!fxSel) return; const f = fxFormula(); closeDlg();
+  if (fxTarget) { select(fxTarget.c, fxTarget.r); const v = fxTarget.val, p = fxTarget.pos ?? v.length; startEdit('edit', v.slice(0, p) + (v ? '' : '=') + f + v.slice(p)); }
+  else { snapshot(); setRaw(sel.c, sel.r, '=' + f); recalc(); }
+};
+
+/* --- valeur cible --- */
+$('bGoal').onclick = () => { $('gSet').value = key(sel.c, sel.r); $('gMsg').textContent = ''; openDlg('dlgGoal'); };
+$('gOk').onclick = () => {
+  const S = parseKey($('gSet').value.toUpperCase()), C = parseKey($('gChg').value.toUpperCase()), T = FE.parseNumberFR($('gVal').value);
+  const msg = t => { $('gMsg').innerHTML = t; };
+  if (!S || !C) return msg('<span class="tip err">Références de cellules invalides.</span>');
+  if (T === null) return msg('<span class="tip err">Valeur à atteindre invalide.</span>');
+  if ((raw[key(S.c, S.r)] || '')[0] !== '=') return msg('<span class="tip err">La cellule à définir doit contenir une formule.</span>');
+  if ((raw[key(C.c, C.r)] || '')[0] === '=') return msg('<span class="tip err">La cellule à modifier doit contenir une valeur, pas une formule.</span>');
+  const ck = key(C.c, C.r), old = raw[ck];
+  const f = x => { raw[ck] = String(x); vals = {}; const v = computeCell(S.c, S.r, new Set()); return typeof v === 'number' ? v - T : NaN; };
+  let x0 = FE.parseNumberFR(old || '0') || 0, x1 = x0 === 0 ? 1 : x0 * 1.1, f0 = f(x0), f1 = f(x1), sol = null;
+  for (let k = 0; k < 100 && isFinite(f0) && isFinite(f1); k++) {
+    if (Math.abs(f1) < 1e-9 * Math.max(1, Math.abs(T))) { sol = x1; break; }
+    if (f1 === f0) break; const x2 = x1 - f1 * (x1 - x0) / (f1 - f0); x0 = x1; f0 = f1; x1 = x2; f1 = f(x1);
+  }
+  if (sol === null) { // recherche d'un intervalle puis bissection
+    const base = FE.parseNumberFR(old || '0') || 0; let lo = null, hi = null;
+    for (const span of [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8]) { const a = base - span, b = base + span, fa = f(a), fb = f(b); if (isFinite(fa) && isFinite(fb) && fa * fb <= 0) { lo = a; hi = b; break; } }
+    if (lo !== null) { let flo = f(lo); for (let k = 0; k < 200; k++) { const m = (lo + hi) / 2, fm = f(m); if (flo * fm <= 0) hi = m; else { lo = m; flo = fm; } } sol = (lo + hi) / 2; }
+  }
+  if (sol === null) { if (old === undefined) delete raw[ck]; else raw[ck] = old; recalc(); return msg('<span class="tip err">Aucune solution trouvée.</span>'); }
+  if (old === undefined) delete raw[ck]; else raw[ck] = old;
+  snapshot(); raw[ck] = String(+sol.toPrecision(12)); recalc();
+  msg(`Solution : <b>${ck} = ${esc(general(+sol.toPrecision(12)))}</b> (${key(S.c, S.r)} = ${esc(general(vals[key(S.c, S.r)]))}).`);
+};
+
+/* --- exemple d'ouverture --- */
+const SAMPLE = {
+  A1: 'TRAM', B1: '12%', A3: 'Année', B3: 'Flux monétaire', A4: '0', B4: '-15000', A5: '1', B5: '4000', A6: '2', B6: '4500', A7: '3', B7: '5000', A8: '4', B8: '5500', A9: '5', B9: '6000',
+  A11: 'PE (VAN)', B11: '=B4+VAN(B1;B5:B9)', A12: 'TRI', B12: '=TRI(B4:B9)',
+  D1: 'Prêt auto', D2: 'Taux nominal annuel', E2: '6%', D3: 'Nombre de versements', E3: '48', D4: 'Montant financé', E4: '33110,86',
+  D5: 'Versement mensuel', E5: '=VPM(E2/12;E3;-E4)', D6: 'Taux effectif annuel', E6: '=TAUX.EFFECTIF(E2;12)', D7: 'Intérêts 1re année', E7: '=-CUMUL.INTER(E2/12;E3;E4;1;12;0)'
+};
+const saved = store.get('gia410-sheet');
+if (saved && saved.raw) { raw = saved.raw; fmt = saved.fmt || {}; $('sampleNote').classList.add('hidden'); }
+else if (!EXAM) { for (const k in SAMPLE) setRaw(parseKey(k).c, parseKey(k).r, SAMPLE[k]); fmt.B4 = fmt.B5 = fmt.B6 = fmt.B7 = fmt.B8 = fmt.B9 = { t: 'cur', d: 2 }; fmt.E4 = { t: 'cur', d: 2 }; fmt.E7 = { t: 'cur', d: 2 }; fmt.B11 = { t: 'cur', d: 2 }; }
+recalc();
+
+/* ================= AIDE ================= */
+const CATS = { fin: 'Financières', amo: 'Amortissement', sta: 'Statistiques et risque', mat: 'Maths et logique' };
+$('fnTable').innerHTML = '<tr><th>Fonction</th><th>Syntaxe</th><th>Rôle</th><th>Exemple</th></tr>' + Object.keys(CATS).map(c => `<tr><td colspan="4" class="cat">${CATS[c]}</td></tr>` + FE.LIST.filter(f => f.cat === c).map(f => `<tr><td><b>${f.name}</b><br><span class="note">${esc(f.al.join(', '))}</span></td><td><code>${esc(f.name + '(' + f.sig.join('; ') + ')')}</code></td><td>${esc(f.d)}</td><td><code>${esc(f.ex)}</code></td></tr>`).join('')).join('');
+
+/* ================= CALCULATRICE EL-738XT ================= */
+const TOP = [
+  ['2ndF', 'second', '', 'y'], ['▲', 'up', '', 'c'], ['▼', 'down', '', 'c'], ['→', 'del', '', 'c'], ['ON/C', 'onc', 'CA', 'r'],
+  ['N', 'N', 'xP/Y', 'f'], ['I/Y', 'I', 'P/Y', 'f'], ['PV', 'PV', 'BGN/END', 'f'], ['PMT', 'PMT', 'AMRT', 'f'], ['FV', 'FV', 'ICONV', 'f'],
+  ['COMP', 'comp', '', 'f'], ['CFi', 'cfi', 'CASH', ''], ['ENT', 'ent', 'DEPRC', ''], ['RCL', 'rcl', 'STO', ''], ['M+', 'mplus', 'RM', ''],
+  ['yˣ', 'pow', 'π', ''], ['x²', 'sq', '√x', ''], ['1/x', 'inv', '', ''], ['ln', 'ln', 'eˣ', ''], ['log', 'log', '10ˣ', ''],
+  ['(', '(', '', ''], [')', ')', '', ''], ['%', 'pct', '', ''], ['+/−', 'neg', '', ''], ['ANS', 'ans', '', '']
+];
+const NUM = [['7', '7'], ['8', '8'], ['9', '9'], ['÷', '/'], ['4', '4'], ['5', '5'], ['6', '6'], ['×', '*'], ['1', '1'], ['2', '2'], ['3', '3'], ['−', '-'], ['0', '0'], ['.', '.'], ['=', '='], ['+', '+']];
+const keyHtml = ([l, id, s, cls]) => `<button class="k ${cls || (/[0-9.]/.test(id) ? 'd' : '')}" data-k="${esc(id)}" aria-label="${esc(l)}">${s ? `<span class="s">${esc(s)}</span>` : ''}${esc(l)}</button>`;
+$('keysTop').innerHTML = TOP.map(keyHtml).join('');
+$('keysNum').innerHTML = NUM.map(([l, id]) => keyHtml([l, id, '', /[0-9.]/.test(id) ? 'd' : (id === '=' ? 'c' : 'c')])).join('');
+
+const K = { N: 0, I: 0, PV: 0, PMT: 0, FV: 0, PY: 1, CY: 1, bgn: false };
+let cash = [{ cf: 0, n: 1 }], cashRate = 0;
+const amrt = { P1: 1, P2: 1 }, iconv = { x: 12, APR: 0, EFF: 0 }, dep = { M: 'SL', LIFE: 5, START: 1, RATE: 30, COST: 0, SALV: 0, YR: 1 };
+const mem = Array(10).fill(0); let memM = 0, ans = 0, fix = 2;
+let expr = '', fresh = true, l1 = '', shown = 0, second = false, comp = false, rcl = false, sto = false, err = null;
+let ws = null, wsi = 0;
+const LBL = { N: 'N', I: 'I/Y', PV: 'PV', PMT: 'PMT', FV: 'FV' };
+
+function cfmt(v) {
+  if (typeof v !== 'number' || !isFinite(v)) return 'Error';
+  if (fix >= 0) { const a = Math.abs(v); if (a < 1e10) { let s = v.toFixed(fix); if (/^-0\.?0*$/.test(s)) s = s.slice(1); return fix === 0 ? s + '.' : s; } }
+  if (v === 0) return '0.';
+  const a = Math.abs(v);
+  if (a >= 1e10 || a < 1e-9) return v.toExponential(6).replace(/\.?0+e/, 'e').replace('e', 'E').replace('E+', 'E');
+  let s = parseFloat(v.toPrecision(10)).toString(); if (!s.includes('.')) s += '.'; return s;
+}
+const iPer = () => Math.pow(1 + K.I / 100 / K.CY, K.CY / K.PY) - 1;
+function trailingNum(s) { const m = /(\d*\.?\d*(E-?\d+)?)$/.exec(s); return m ? m[1] : ''; }
+function curValue() { // valeur « affichée » (x)
+  if (expr && !fresh) { try { return FE.toNum(FE.evaluate(FE.parse(expr, true), { ans, mem })); } catch (e) { return shown; } }
+  return shown;
+}
+function evalExpr() { return FE.toNum(FE.evaluate(FE.parse(expr || '0', true), { ans, mem })); }
+function pending() { if (expr && !fresh) return evalExpr(); return shown; }
+function numText(v) { const s = parseFloat(v.toPrecision(12)).toString(); return s.includes('e') ? '(' + s.replace('e', '*10^(') + '))' : (v < 0 ? '(' + s + ')' : s); }
+function fail(m) { err = m; expr = ''; fresh = true; render2(); }
+
+/* --- feuilles de travail (P/Y, CASH, AMRT, ICONV, DEPRC, CFi) --- */
+function npvCalc() { const r = cashRate / 100; let s = 0, t = 0; for (const f of cash) for (let j = 0; j < (t === 0 ? 1 : f.n); j++) { s += f.cf / Math.pow(1 + r, t); t++; } return s; }
+function flows() { const a = []; cash.forEach((f, i) => { for (let j = 0; j < (i === 0 ? 1 : f.n); j++) a.push(f.cf); }); return a; }
+function amrtCalc() {
+  const i = iPer(); let bal = K.PV, si = 0, sp = 0;
+  const p1 = Math.max(1, Math.round(amrt.P1)), p2 = Math.max(p1, Math.round(amrt.P2));
+  for (let k = 1; k <= p2; k++) { const it = (K.bgn && k === 1) ? 0 : -bal * i, pr = K.PMT - it; bal += pr; if (k >= p1) { si += it; sp += pr; } }
+  return { BAL: bal, SP: sp, SI: si };
+}
+function depCalc() {
+  const { M, LIFE, START, RATE, COST, SALV } = dep, YR = Math.max(1, Math.round(dep.YR)), f = (13 - Math.min(12, Math.max(1, Math.round(START)))) / 12;
+  let book = COST, d = 0;
+  if (M === 'SL' || M === 'SYD') {
+    const A = k => k < 1 || k > LIFE ? 0 : (M === 'SL' ? (COST - SALV) / LIFE : (COST - SALV) * (LIFE - k + 1) * 2 / (LIFE * (LIFE + 1)));
+    for (let y = 1; y <= YR; y++) { d = f * A(y) + (1 - f) * A(y - 1); d = Math.min(d, Math.max(0, book - SALV)); book -= d; }
+  } else {
+    const rate = M === 'DB' ? RATE / 100 : 2 / LIFE;
+    for (let y = 1; y <= YR; y++) { d = book * rate * (y === 1 ? f : 1); d = Math.min(d, Math.max(0, book - SALV)); book -= d; }
+  }
+  return { DEP: d, RBV: book, RDV: book - SALV };
+}
+function wsItems() {
+  switch (ws) {
+    case 'SET': return [{ l: 'P/Y', g: () => K.PY, s: v => { if (v <= 0) throw 'P/Y > 0'; K.PY = v; } }, { l: 'C/Y', g: () => K.CY, s: v => { if (v <= 0) throw 'C/Y > 0'; K.CY = v; } }];
+    case 'CASH': return [{ l: 'RATE', g: () => cashRate, s: v => cashRate = v }, { l: 'NPV', c: () => npvCalc() }, { l: 'NFV', c: () => npvCalc() * Math.pow(1 + cashRate / 100, flows().length - 1) }, { l: 'IRR', c: () => FE.irr(flows(), 0.1) * 100 }];
+    case 'AMRT': return [{ l: 'P1', g: () => amrt.P1, s: v => amrt.P1 = Math.round(v) }, { l: 'P2', g: () => amrt.P2, s: v => amrt.P2 = Math.round(v) }, { l: 'BAL', a: () => amrtCalc().BAL }, { l: 'ΣPRN', a: () => amrtCalc().SP }, { l: 'ΣINT', a: () => amrtCalc().SI }];
+    case 'ICONV': return [{ l: 'x', g: () => iconv.x, s: v => { if (v < 1) throw 'x ≥ 1'; iconv.x = v; } }, { l: 'APR', g: () => iconv.APR, s: v => iconv.APR = v, c: () => iconv.APR = iconv.x * (Math.pow(1 + iconv.EFF / 100, 1 / iconv.x) - 1) * 100 }, { l: 'EFF', g: () => iconv.EFF, s: v => iconv.EFF = v, c: () => iconv.EFF = (Math.pow(1 + iconv.APR / 100 / iconv.x, iconv.x) - 1) * 100 }];
+    case 'DEPRC': return [{ l: 'METHOD', ch: ['SL', 'SYD', 'DB', 'DDB'], g: () => dep.M }, { l: 'LIFE', g: () => dep.LIFE, s: v => { if (v <= 0) throw 'LIFE > 0'; dep.LIFE = v; } }, { l: 'START', g: () => dep.START, s: v => { if (v < 1 || v > 12) throw 'START 1 à 12'; dep.START = Math.round(v); } }, { l: 'RATE%', g: () => dep.RATE, s: v => dep.RATE = v, only: 'DB' }, { l: 'COST', g: () => dep.COST, s: v => dep.COST = v }, { l: 'SALV', g: () => dep.SALV, s: v => dep.SALV = v }, { l: 'YR', g: () => dep.YR, s: v => { if (v < 1) throw 'YR ≥ 1'; dep.YR = Math.round(v); } }, { l: 'DEP', a: () => depCalc().DEP }, { l: 'RBV', a: () => depCalc().RBV }, { l: 'RDV', a: () => depCalc().RDV }].filter(it => !it.only || it.only === dep.M);
+    case 'CFI': { const L = [{ l: 'CF0', g: () => cash[0].cf, s: v => cash[0].cf = v }]; cash.slice(1).forEach((f, j) => { L.push({ l: 'CF' + (j + 1), g: () => f.cf, s: v => f.cf = v }); L.push({ l: 'N' + (j + 1), g: () => f.n, s: v => { if (v < 1) throw 'N ≥ 1'; f.n = Math.round(v); } }); }); const nx = cash.length; L.push({ l: 'CF' + nx, g: () => null, s: v => cash.push({ cf: v, n: 1 }) }); return L; }
+  }
+  return [];
+}
+let wsComputed = {};
+function openWs(name) { ws = name; wsi = 0; wsComputed = {}; expr = ''; fresh = true; render2(); }
+
+function press(k) {
+  if (err) { err = null; if (k !== 'onc') { render2(); if (!/^[0-9.]$/.test(k)) return; } }
+  const sec = second; second = false;
+  try {
+    if (k === 'second') { second = !sec; return render2(); }
+    if (k === 'onc') { if (sec) { allClear(); l1 = 'CA : mémoires effacées'; } else { expr = ''; fresh = true; comp = rcl = sto = false; if (ws) { ws = null; l1 = ''; } else l1 = ''; shown = 0; } return render2(); }
+    if (sto) { sto = false; if (/^[0-9]$/.test(k)) { mem[+k] = curValue(); l1 = 'STO M' + k; shown = mem[+k]; expr = ''; fresh = true; } return render2(); }
+    if (rcl) { rcl = false; if (/^[0-9]$/.test(k)) { expr = numText(mem[+k]); fresh = false; l1 = 'RCL M' + k; shown = mem[+k]; return render2(); } if (LBL[k]) { shown = K[k]; expr = numText(K[k]); fresh = false; l1 = LBL[k] + '='; return render2(); } return render2(); }
+
+    /* ---- mode feuille de travail ---- */
+    if (ws) {
+      const items = wsItems(); wsi = Math.min(wsi, items.length - 1); const it = items[wsi];
+      const exitKeys = ['N', 'I', 'PV', 'PMT', 'FV', 'cfi', 'rcl', 'mplus', '=', 'sq', 'inv', 'ln', 'log', 'pct'];
+      if (exitKeys.includes(k) && !(sec && k === 'cfi' && ws === 'CASH')) {
+        // touche hors feuille : on enregistre la saisie en cours puis on revient au mode normal
+        if (it.s && expr && !fresh) { try { it.s(evalExpr()); if (ws === 'CFI') cashTouched = true; } catch (e) {} }
+        ws = null; expr = ''; fresh = true; l1 = '';
+        second = sec; return press(k);
+      }
+      if (k === 'up' || k === 'down') { if (it.s && expr && !fresh) { it.s(evalExpr()); if (ws === 'CFI') cashTouched = true; wsComputed = {}; } const n2 = wsItems().length; wsi = (wsi + (k === 'down' ? 1 : -1) + n2) % n2; expr = ''; fresh = true; return render2(); }
+      if (k === 'ent') {
+        if (it.ch) { const i2 = (it.ch.indexOf(dep.M) + 1) % it.ch.length; dep.M = it.ch[i2]; return render2(); }
+        if (it.s && expr) { const v = evalExpr(); it.s(v); if (ws === 'CFI') cashTouched = true; wsComputed = {}; expr = ''; fresh = true; return render2(); }
+        return render2();
+      }
+      if (k === 'comp') { if (it.c) { const v = it.c(); wsComputed[it.l] = v; ans = v; expr = ''; fresh = true; } return render2(); }
+      if (k === 'del') { if (sec && ws === 'CFI' && wsi > 0) { const j = Math.ceil(wsi / 2); if (j < cash.length) { cash.splice(j, 1); wsi = Math.max(0, wsi - 2); } return render2(); } expr = expr.slice(0, -1); return render2(); }
+      if (k === 'neg') { if (expr) expr = expr[0] === '-' ? expr.slice(1) : '-' + expr; else if (it.g && it.g() !== null) { expr = numText(-it.g()); } fresh = false; return render2(); }
+      if (/^[0-9.]$/.test(k) || ['+', '-', '*', '/', '(', ')', 'pow'].includes(k)) { expr += k === 'pow' ? '^' : k; fresh = false; return render2(); }
+      if (k === 'ans') { expr += 'ANS'; fresh = false; return render2(); }
+      return render2();
+    }
+
+    /* ---- mode normal ---- */
+    if (/^[0-9.]$/.test(k)) { if (fresh) { expr = ''; fresh = false; } if (k === '.' && /\.\d*$/.test(trailingNum(expr))) return; expr += k; l1 = expr; return render2(); }
+    if (['+', '-', '*', '/', 'pow'].includes(k)) {
+      const op = k === 'pow' ? '^' : k;
+      if (sec && k === 'pow') { if (fresh) expr = ''; expr += 'PI'; fresh = false; l1 = expr; return render2(); }
+      if (fresh) { expr = numText(shown); fresh = false; }
+      if (/[+\-*/^]$/.test(expr) && !(op === '-' && /[*/^]$/.test(expr))) expr = expr.slice(0, -1);
+      expr += op; l1 = expr; return render2();
+    }
+    if (k === '(' || k === ')') { if (fresh) { expr = ''; fresh = false; } expr += k; l1 = expr; return render2(); }
+    if (k === 'ans') { if (fresh) { expr = ''; fresh = false; } expr += 'ANS'; l1 = expr; return render2(); }
+    if (k === '=') { if (!expr && fresh) return render2(); const open = (expr.match(/\(/g) || []).length - (expr.match(/\)/g) || []).length; const e2 = expr + ')'.repeat(Math.max(0, open)); expr = e2; const v = evalExpr(); l1 = e2.replace(/\*/g, '×').replace(/\//g, '÷') + '='; shown = v; ans = v; expr = ''; fresh = true; return render2(); }
+    if (k === 'del') { if (!fresh && expr) { expr = expr.slice(0, -1); l1 = expr; } return render2(); }
+    if (k === 'neg') {
+      if (!fresh && expr) { const t = trailingNum(expr); if (t) { const pre = expr.slice(0, -t.length); if (/(^|[+\-*/^(])-$/.test(pre)) expr = pre.slice(0, -1) + t; else expr = pre + '-' + t; } else expr = '-(' + expr + ')'; }
+      else { expr = numText(-shown); fresh = false; shown = -shown; }
+      l1 = expr; return render2();
+    }
+    const unary = { sq: x => x * x, inv: x => { if (x === 0) throw 'Division par zéro'; return 1 / x; }, ln: x => { if (x <= 0) throw 'ln : x doit être > 0'; return Math.log(x); }, log: x => { if (x <= 0) throw 'log : x doit être > 0'; return Math.log10(x); }, pct: x => x / 100 };
+    const unary2 = { sq: x => { if (x < 0) throw '√ : x doit être ≥ 0'; return Math.sqrt(x); }, ln: Math.exp, log: x => Math.pow(10, x) };
+    if (unary[k]) {
+      const fn = sec && unary2[k] ? unary2[k] : unary[k];
+      if (!fresh && expr) { const t = trailingNum(expr); if (t && !/[)A-Z]$/.test(expr)) { const v = fn(parseFloat(t)); expr = expr.slice(0, -t.length) + numText(v); shown = v; } else { const v = fn(evalExpr()); expr = numText(v); shown = v; } }
+      else { const v = fn(shown); shown = v; expr = numText(v); fresh = false; }
+      l1 = expr; return render2();
+    }
+    if (k === 'mplus') { if (sec) { expr = numText(memM); fresh = false; shown = memM; l1 = 'RM'; } else { memM += pending(); shown = memM; l1 = 'M+'; expr = ''; fresh = true; } return render2(); }
+    if (k === 'rcl') { if (sec) sto = true; else rcl = true; return render2(); }
+    if (k === 'comp') { comp = true; return render2(); }
+    if (LBL[k]) {
+      if (sec) {
+        if (k === 'N') { const v = pending() * K.PY; expr = numText(v); fresh = false; shown = v; l1 = '×P/Y'; return render2(); }
+        if (k === 'I') return openWs('SET');
+        if (k === 'PV') { K.bgn = !K.bgn; l1 = K.bgn ? 'BGN' : 'END'; return render2(); }
+        if (k === 'PMT') return openWs('AMRT');
+        if (k === 'FV') return openWs('ICONV');
+      }
+      if (comp) { comp = false; const v = computeTVM(k); K[k] = v; shown = v; ans = v; l1 = LBL[k] + '='; expr = ''; fresh = true; return render2(); }
+      const v = pending(); K[k] = v; shown = v; ans = v; l1 = LBL[k] + '='; expr = ''; fresh = true; return render2();
+    }
+    if (k === 'cfi') { if (sec) return openWs('CASH'); if (!fresh && expr) { const v = evalExpr(); let idx; if (!cashTouched) { cash = [{ cf: v, n: 1 }]; idx = 0; } else { cash.push({ cf: v, n: 1 }); idx = cash.length - 1; } cashTouched = true; shown = v; l1 = 'CF' + idx + '='; expr = ''; fresh = true; return render2(); } return openWs('CFI'); }
+    if (k === 'ent') { if (sec) return openWs('DEPRC'); return render2(); }
+    render2();
+  } catch (e) { fail(e instanceof FE.FErr ? (e.msg || e.code) : String(e)); }
+}
+let cashTouched = false;
+function computeTVM(k) {
+  const i = iPer(), t = K.bgn ? 1 : 0;
+  switch (k) {
+    case 'N': return FE.tvm.nper(i, K.PMT, K.PV, K.FV, t);
+    case 'PV': if (K.N === 0) throw 'N doit être ≠ 0'; return FE.tvm.pv(i, K.N, K.PMT, K.FV, t);
+    case 'PMT': if (K.N === 0) throw 'N doit être ≠ 0'; return FE.tvm.pmt(i, K.N, K.PV, K.FV, t);
+    case 'FV': return FE.tvm.fv(i, K.N, K.PMT, K.PV, t);
+    case 'I': { if (K.N === 0) throw 'N doit être ≠ 0'; const r = FE.tvm.rate(K.N, K.PMT, K.PV, K.FV, t, 0.01); return (Math.pow(1 + r, K.PY / K.CY) - 1) * K.CY * 100; }
+  }
+}
+function allClear() { Object.assign(K, { N: 0, I: 0, PV: 0, PMT: 0, FV: 0 }); cash = [{ cf: 0, n: 1 }]; cashTouched = false; cashRate = 0; mem.fill(0); memM = 0; ans = 0; shown = 0; expr = ''; fresh = true; ws = null; comp = rcl = sto = false; Object.assign(amrt, { P1: 1, P2: 1 }); }
+
+function render2() {
+  const on = (id, b) => $(id).classList.toggle('on', !!b);
+  on('i2nd', second); on('iComp', comp); on('iBgn', K.bgn); on('iRcl', rcl); on('iSto', sto); on('iM', memM !== 0);
+  $('iWs').textContent = ws ? ({ SET: 'SET', CASH: 'CASH', AMRT: 'AMRT', ICONV: 'ICONV', DEPRC: 'DEPRC', CFI: 'CFi' }[ws] + ' ▲▼') : '';
+  let a = l1, b;
+  if (err) { a = err; b = 'Error'; }
+  else if (ws) {
+    const items = wsItems(); wsi = Math.min(wsi, items.length - 1); const it = items[wsi];
+    if (it.ch) { a = 'METHOD (ENT = changer)'; b = it.g(); }
+    else if (!fresh && expr) { a = it.l + '='; b = expr.replace(/\*/g, '×').replace(/\//g, '÷'); }
+    else if (it.a) { a = it.l + '='; try { b = cfmt(it.a()); } catch (e) { b = 'Error'; } }
+    else if (it.c && !it.s) { a = it.l + (it.l in wsComputed ? '=' : '  (COMP)'); b = it.l in wsComputed ? cfmt(wsComputed[it.l]) : ''; }
+    else { const v = it.l in wsComputed ? wsComputed[it.l] : it.g(); a = it.l + '=' + (it.c ? '  (ENT / COMP)' : ''); b = v === null ? '(nouveau) ENT' : cfmt(v); }
+  } else {
+    if (!fresh && expr) { a = expr.replace(/\*/g, '×').replace(/\//g, '÷').replace(/PI/g, 'π'); const t = trailingNum(expr); b = t ? ((/(^|[+\-*/^(])-$/.test(expr.slice(0, -t.length)) ? '-' : '') + t) : '0'; }
+    else b = cfmt(shown);
+  }
+  $('l1').textContent = a || ' '; $('l2').textContent = b;
+  regs();
+  store.set('gia410-calc', { K, cash, cashRate, amrt, iconv, dep, mem, memM, fix });
+}
+function regs() {
+  const f = v => cfmt(v);
+  $('regs').innerHTML = [['N', K.N], ['I/Y (%)', K.I], ['PV', K.PV], ['PMT', K.PMT], ['FV', K.FV]].map(([l, v]) => `<div class="reg"><small>${l}</small><span>${esc(f(v))}</span></div>`).join('') +
+    `<div class="reg"><small>P/Y · C/Y · mode</small><span>${esc(K.PY)} · ${esc(K.CY)} · ${K.bgn ? 'BGN' : 'END'}</span></div>` +
+    (memM ? `<div class="reg"><small>M</small><span>${esc(f(memM))}</span></div>` : '') +
+    mem.map((v, i) => v ? `<div class="reg"><small>M${i}</small><span>${esc(f(v))}</span></div>` : '').join('');
+  $('cflist').innerHTML = '<table><tr><th>Flux</th><th>Montant</th><th>Fréquence</th><th></th></tr>' + cash.map((c, i) => `<tr><td>CF${i}</td><td>${esc(f(c.cf))}</td><td>${i ? c.n : '—'}</td><td>${i ? `<button data-del="${i}" aria-label="Supprimer CF${i}">×</button>` : ''}</td></tr>`).join('') + `</table>`;
+  $('cflist').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { cash.splice(+b.dataset.del, 1); render2(); });
+}
+$('keysTop').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) press(b.dataset.k); });
+$('keysNum').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) press(b.dataset.k); });
+$('fixSel').onchange = e => { fix = +e.target.value; render2(); };
+$('bCA').onclick = () => { allClear(); l1 = 'CA : mémoires effacées'; render2(); };
+document.addEventListener('keydown', e => {
+  if (current !== 'calculatrice' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest && e.target.closest('input,select,textarea')) return;
+  const map = { Enter: '=', '=': '=', Backspace: 'del', Escape: 'onc', '^': 'pow', ArrowUp: 'up', ArrowDown: 'down', ',': '.' };
+  const k = map[e.key] || (/^[0-9.+\-*/()]$/.test(e.key) ? e.key : null);
+  if (!k) return; e.preventDefault(); press(k);
+  const b = document.querySelector(`.k[data-k="${CSS.escape(k)}"]`); if (b) { b.classList.add('pr'); setTimeout(() => b.classList.remove('pr'), 110); }
+});
+const sc = store.get('gia410-calc');
+if (sc && sc.K) { Object.assign(K, sc.K); cash = sc.cash || cash; cashRate = sc.cashRate || 0; Object.assign(amrt, sc.amrt || {}); Object.assign(iconv, sc.iconv || {}); Object.assign(dep, sc.dep || {}); (sc.mem || []).forEach((v, i) => mem[i] = v); memM = sc.memM || 0; fix = sc.fix ?? 2; $('fixSel').value = String(fix); cashTouched = cash.length > 1 || cash[0].cf !== 0; }
+render2();
+
+const h0 = (location.hash || '').replace('#', '').replace(/-?examen/, '');
+showTab(['tableur', 'calculatrice', 'aide'].includes(h0) ? h0 : 'tableur');
+window.__app = { press, K, get raw() { return raw; }, get vals() { return vals; }, setRaw: (k, s) => { const p = parseKey(k); setRaw(p.c, p.r, s); recalc(); }, cfmt, get l2() { return $('l2').textContent; }, get cash() { return cash; }, dep, amrt, iconv };
+}
+
+</script>
+</body>
+</html>
